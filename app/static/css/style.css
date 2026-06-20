@@ -1,0 +1,1843 @@
+/* --------------------------------------------------------------
+   COMBINED STYLESHEET
+   --------------------------------------------------------------
+   Structure:
+     1. CSS Variables & Reset — all pages
+     2. Body base — all pages
+     3. Shared components — all pages
+     4. Login page — login.html only
+     5. Home page — home.html only
+     6. Create Event page — create_event.html only
+--------------------------------------------------------------     */
+
+/*  ============================================
+    1. CSS VARIABLES & RESET  (all pages)
+    =============================================*/
+
+:root {
+  --bg-orange: #ffa309;
+  --bg-white: #fffef5;
+  --calender-dark-orange: #d8540e;
+  --calender-orange: #f68b26;
+  --calender-light-orange: #ffbe4a;
+  --calender-yellow: #fddc8a;
+  --calender-white: #fef2db;
+  /* Heatmap / create-event palette */
+  --bg: #f0a500;
+  --brown-dark: #3d2b00;
+  --brown-mid: #7a5c00;
+  --card: #faf0dc;
+  --card-dark: #e8d5a3;
+  --white-soft: #fffdf5;
+  --reg-black: #000000;
+  --brown-btn: #2c1a00;
+  --heat-0: #faf0dc;
+  --heat-1: #f5d88a;
+  --heat-2: #f0bc45;
+  --heat-3: #e09020;
+  --heat-4: #c06010;
+  --heat-5: #9a3a00;
+  --font: "Courier Prime", "Courier New", Courier, monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/*  ===========================================
+    2. BODY BASE  (all pages)
+    ============================================ */
+
+body {
+  min-height: 100vh;
+  height: 100vh;
+  background: linear-gradient(
+    to top,
+    var(--bg-orange) 0%,
+    var(--calender-light-orange) 100%
+  );
+  font-family: "Courier New", Courier, monospace;
+}
+
+/* ================================================
+   3. SHARED COMPONENTS  (all pages)
+   ============================================== */
+
+/* Input field */
+.input-field {
+  width: 100%;
+  padding: 16px 20px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1rem;
+  color: #8a5a00;
+  background-color: var(--calender-white);
+  border: 2.5px solid var(--calender-orange);
+  border-radius: 12px;
+  outline: none;
+  margin-bottom: 10px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.input-field::placeholder {
+  color: var(--calender-orange);
+  font-family: "Courier New", Courier, monospace;
+}
+
+.input-field:focus {
+  border-color: var(--calender-dark-orange);
+  box-shadow: 0 0 0 2px var(--calender-light-orange);
+  position: relative;
+  z-index: 1;
+}
+
+/* ==============================================
+   4. LOGIN PAGE  (login.html only)
+   ================================================ */
+
+body.login-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.login-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 420px;
+}
+
+.logo {
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.5px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Courier New", Courier, monospace;
+}
+
+.actions {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding: 0 2px;
+}
+
+.btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--calender-dark-orange);
+  letter-spacing: 0.02em;
+  padding: 4px 2px;
+  transition: color 0.15s;
+  text-decoration: none;
+}
+
+.btn:hover {
+  color: #ffffff;
+}
+
+.message {
+  width: 100%;
+  min-height: 1.4em;
+  margin-top: 14px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 0.01em;
+  border-radius: 8px;
+  transition: all 0.15s;
+}
+
+.message.error {
+  color: #5a0a00;
+  background-color: #ffe0cc;
+  border: 1.5px solid #d8540e;
+  padding: 8px 14px;
+}
+
+.message.info {
+  color: #5a2e00;
+  background-color: #fff4dd;
+  border: 1.5px solid #f68b26;
+  padding: 8px 14px;
+}
+
+/* ================================================
+   5. HOME PAGE  (home.html only)
+   ================================================ */
+
+body.home-page {
+  align-items: stretch;
+  justify-content: stretch;
+  background: var(--bg-orange);
+  padding: 0;
+  display: flex;
+}
+
+.home-page-wrap {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+}
+
+.home-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+}
+
+.home-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-svg {
+  display: block;
+}
+
+.home-wordmark {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #5a2d00;
+  letter-spacing: 0.02em;
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar-username {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brown-dark, #3d2b00);
+  background: rgba(61, 43, 0, 0.08);
+  padding: 5px 12px;
+  border-radius: 20px;
+  letter-spacing: 0.02em;
+}
+
+.logout-btn {
+  background: #c0392b;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.logout-btn:hover {
+  background: #96281b;
+}
+
+.home-nav-tabs {
+  display: flex;
+  gap: 10px;
+  padding: 0 24px 16px 24px;
+}
+
+.nav-tab {
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #5a2d00;
+  background: transparent;
+  border: 2px solid #5a2d00;
+  border-radius: 10px;
+  padding: 8px 18px;
+  cursor: pointer;
+  letter-spacing: 0.01em;
+}
+
+.nav-tab.active {
+  background: #5a2d00;
+  color: #fff;
+}
+
+.nav-tab:hover:not(.active) {
+  background: rgba(90, 45, 0, 0.1);
+}
+
+.home-content {
+  flex: 1;
+  padding: 0 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+.events-panel {
+  background: #fdf6e8;
+  border-radius: 16px;
+  padding: 20px 16px;
+}
+
+.panel-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #8a5a00;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  padding: 0 4px;
+}
+
+.event-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  border: 1px solid rgba(200, 160, 80, 0.15);
+}
+
+.event-card-link {
+  text-decoration: none;
+  flex: 1;
+  min-width: 0;
+}
+
+.event-action-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.event-action-btn.delete {
+  background: #c0392b;
+  color: #fff;
+}
+
+.event-action-btn.delete:hover {
+  background: #96281b;
+}
+
+.event-action-btn.leave {
+  background: #e8d5a3;
+  color: #5a2d00;
+}
+
+.event-action-btn.leave:hover {
+  background: #d4ba80;
+}
+
+.event-card:last-child {
+  margin-bottom: 0;
+}
+
+.event-card:hover {
+  box-shadow: 0 2px 12px rgba(180, 100, 0, 0.12);
+}
+
+.event-card-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #3a1a00;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-card-sub {
+  font-size: 0.8rem;
+  color: #a07040;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.mini-calendar {
+  background: #fdf6e8;
+  border-radius: 16px;
+  padding: 20px 16px;
+}
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.cal-month {
+  font-weight: 700;
+  font-size: 1rem;
+  color: #3a1a00;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cal-nav-btn {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  color: #8a5a00;
+  cursor: pointer;
+  padding: 0 8px;
+  line-height: 1;
+}
+
+.cal-nav-btn:hover {
+  color: var(--calender-dark-orange);
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.cal-day-header {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #a07040;
+  letter-spacing: 0.05em;
+  padding-bottom: 6px;
+}
+
+.cal-day {
+  font-size: 0.85rem;
+  color: #3a1a00;
+  padding: 6px 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.cal-day:hover {
+  background: var(--calender-yellow);
+}
+
+.cal-day.today {
+  background: var(--calender-dark-orange);
+  color: #fff;
+  font-weight: 700;
+}
+
+.cal-day.other-month {
+  color: #c8a870;
+}
+
+.bottom-actions {
+  padding: 14px 20px;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 18px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fff;
+  background: #1a0a00;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: #3a1a00;
+}
+
+#tab-join.active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+#tab-join .events-panel {
+  width: 100%;
+  max-width: 360px;
+}
+
+.join-instructions {
+  font-size: 0.85rem;
+  color: #8a5a00;
+  margin-bottom: 18px;
+  padding: 0 4px;
+}
+
+.join-code-field {
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  padding: 20px;
+  margin-bottom: 10px;
+}
+
+.join-code-field::placeholder {
+  letter-spacing: 0.2em;
+  font-size: 1.6rem;
+}
+
+.join-feedback {
+  font-size: 0.85rem;
+  min-height: 22px;
+  text-align: center;
+  margin-bottom: 14px;
+  padding: 0 4px;
+}
+
+.join-feedback.error {
+  color: var(--calender-dark-orange);
+}
+.join-feedback.success {
+  color: #3a7a00;
+}
+
+/* ================================================
+   6. CREATE EVENT PAGE  (create_event.html only)
+   ================================================ */
+
+body.create-event-page {
+  display: flex;
+  justify-content: center;
+  background: var(--bg-orange);
+  padding: 0 0 60px;
+  font-family: var(--font);
+  height: auto;
+}
+
+.create-wrap {
+  width: 100%;
+  max-width: 1200px;
+  padding: 0 40px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── Header ── */
+.create-event-page .header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 28px 40px 20px;
+  width: 100%;
+}
+
+.create-event-page .header-title {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--brown-dark);
+  font-family: var(--font);
+  margin: 0;
+  text-align: center;
+}
+
+/* ── Step indicator ── */
+.create-event-page .steps {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 580px;
+}
+
+.create-event-page .step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.create-event-page .step-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brown-dark);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  flex-shrink: 0;
+  font-family: var(--font);
+}
+
+.create-event-page .step-circle.pending {
+  background: transparent;
+  border: 2px solid var(--brown-mid);
+  color: var(--brown-mid);
+}
+
+.create-event-page .step-label {
+  font-size: 14px;
+  color: var(--brown-mid);
+  white-space: nowrap;
+  font-family: var(--font);
+}
+
+.create-event-page .step-line {
+  flex: 1;
+  height: 1px;
+  background: var(--brown-mid);
+  opacity: 0.4;
+  min-width: 48px;
+}
+
+.create-event-page .step-line.done {
+  opacity: 0.7;
+  background: var(--brown-dark);
+}
+
+/* ── Type tabs ── */
+.type-tabs {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  max-width: 1100px;
+  margin-bottom: 12px;
+}
+
+.type-tab {
+  flex: 1;
+  padding: 18px 24px;
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: var(--card);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  color: var(--brown-mid);
+  transition: all 0.15s ease;
+}
+
+.type-tab:hover {
+  background: var(--card-dark);
+}
+
+.type-tab.active {
+  background: var(--card-dark);
+  border-color: var(--brown-mid);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08);
+  color: var(--brown-dark);
+}
+
+/* ── Descriptions ── */
+.type-descriptions {
+  width: 100%;
+  max-width: 1100px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+  min-height: 1.4em;
+}
+
+.type-desc {
+  font-size: 0.85rem;
+  color: var(--brown-mid);
+  font-family: var(--font);
+  line-height: 1.5;
+  padding: 0 4px;
+}
+
+/* ── Form layout ── */
+.form-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  width: 100%;
+  max-width: 1100px;
+  align-items: start;
+}
+
+.form-left,
+.form-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.section-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--brown-mid);
+  text-transform: uppercase;
+  font-family: var(--font);
+  margin-bottom: 8px;
+  display: block;
+}
+
+/* ── Date range ── */
+.date-range-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.date-input-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.input-sublabel {
+  font-size: 0.72rem;
+  color: var(--brown-mid);
+  font-family: var(--font);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.date-sep {
+  color: var(--brown-mid);
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding-top: 18px;
+  font-family: var(--font);
+}
+
+.date-field,
+.time-field {
+  margin-bottom: 0 !important;
+}
+
+/* Input field override for create-event page */
+.create-event-page .input-field {
+  background-color: var(--card);
+  border: 2px solid var(--card-dark);
+  color: var(--brown-dark);
+  font-family: var(--font);
+}
+
+.create-event-page .input-field::placeholder {
+  color: var(--brown-mid);
+  opacity: 0.7;
+}
+
+.create-event-page .input-field:focus {
+  border-color: var(--brown-mid);
+  box-shadow: 0 0 0 2px rgba(122, 92, 0, 0.15);
+}
+
+/* ── Mini calendar ── */
+.mini-cal-card {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 16px 16px 12px;
+  border: 2px solid var(--card-dark);
+}
+
+.mini-cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.create-event-page .cal-month {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--brown-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-family: var(--font);
+}
+
+.create-event-page .cal-nav-btn {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  color: var(--brown-mid);
+  cursor: pointer;
+  padding: 0 6px;
+  line-height: 1;
+}
+
+.create-event-page .cal-nav-btn:hover {
+  color: var(--brown-dark);
+}
+
+.create-event-page .cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+}
+
+.create-event-page .cal-day-header {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--brown-mid);
+  letter-spacing: 0.05em;
+  padding-bottom: 6px;
+  font-family: var(--font);
+}
+
+.create-event-page .cal-day {
+  font-size: 0.82rem;
+  color: var(--brown-dark);
+  padding: 5px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: background 0.1s;
+}
+
+.create-event-page .cal-day:hover:not(.other-month) {
+  background: var(--card-dark);
+}
+
+.create-event-page .cal-day.today {
+  background: #c06010;
+  color: #fff;
+  font-weight: 700;
+}
+
+.create-event-page .cal-day.other-month {
+  color: #b89a60;
+  cursor: default;
+}
+
+.create-event-page .cal-day.in-range {
+  background: #e09020;
+  color: white;
+  border-radius: 0;
+}
+
+.create-event-page .cal-day.range-start {
+  background: #c06010;
+  color: white;
+  border-radius: 6px 0 0 6px;
+}
+
+.create-event-page .cal-day.range-end {
+  background: #c06010;
+  color: white;
+  border-radius: 0 6px 6px 0;
+}
+
+.create-event-page .cal-day.range-start.range-end {
+  border-radius: 6px;
+}
+
+/* ── Week day grid ── */
+.week-day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border: 2.5px solid var(--brown-dark);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.week-day-header {
+  background: var(--card);
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--brown-dark);
+  padding: 10px 0;
+  border-right: 1.5px solid var(--brown-dark);
+  font-family: var(--font);
+}
+
+.week-day-header:last-child {
+  border-right: none;
+}
+
+.week-day-cell {
+  background: var(--white-soft);
+  height: 120px;
+  border-right: 1.5px solid var(--brown-dark);
+  border-top: 1.5px solid var(--brown-dark);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.week-day-cell:last-child {
+  border-right: none;
+}
+.week-day-cell:hover {
+  background: var(--card);
+}
+.week-day-cell.selected {
+  background: var(--card-dark);
+}
+
+/* ── Time range card ── */
+.time-range-card {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 16px 20px;
+  border: 2px solid var(--card-dark);
+}
+
+.time-range-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--brown-mid);
+  text-transform: uppercase;
+  font-family: var(--font);
+  margin-bottom: 12px;
+}
+
+.time-range-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.time-field {
+  flex: 1;
+}
+
+/* ── Right column ── */
+.details-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.textarea-field {
+  resize: vertical;
+  min-height: 130px;
+  line-height: 1.5;
+  margin-bottom: 0 !important;
+}
+
+/* ── Next button ── */
+.next-wrap {
+  width: 100%;
+  max-width: 1100px;
+  margin-top: 24px;
+}
+
+.create-event-page .btn-primary {
+  width: 100%;
+  padding: 18px;
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fff;
+  background: var(--brown-dark);
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.create-event-page .btn-primary:hover {
+  background: #5a3a00;
+}
+
+/* ── Utility ── */
+.hidden {
+  display: none !important;
+}
+
+/* ── Responsive ── */
+@media (max-width: 760px) {
+  .form-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .type-descriptions {
+    grid-template-columns: 1fr;
+  }
+
+  .create-wrap {
+    padding: 0 16px 40px;
+  }
+
+  .create-event-page .header {
+    padding: 24px 16px 16px;
+  }
+}
+
+/* ================================================
+   7. CODE PAGE  (code.html.jinja only)
+   ================================================ */
+
+body.code-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--bg-orange);
+  font-family: var(--font);
+  min-height: 100vh;
+  height: auto;
+}
+
+body.code-page .create-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 1200px;
+  padding: 40px;
+  flex: 1;
+}
+
+body.code-page .header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 28px 40px 20px;
+  width: 100%;
+}
+
+body.code-page .header-title {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--brown-dark);
+  font-family: var(--font);
+  text-align: center;
+}
+
+body.code-page .steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 580px;
+}
+
+body.code-page .step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+body.code-page .step-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brown-dark);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+body.code-page .step-circle.pending {
+  background: transparent;
+  border: 2px solid var(--brown-mid);
+  color: var(--brown-mid);
+}
+
+body.code-page .step-label {
+  font-size: 14px;
+  color: var(--brown-mid);
+  white-space: nowrap;
+}
+
+body.code-page .step-line {
+  flex: 1;
+  height: 1px;
+  background: var(--brown-mid);
+  opacity: 0.4;
+  min-width: 48px;
+}
+
+body.code-page .step-line.done {
+  opacity: 0.7;
+  background: var(--brown-dark);
+}
+
+.share-panel-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.share-panel-wrap .time-range-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+  padding: 40px;
+  text-align: center;
+}
+
+.share-code-large {
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  color: var(--brown-dark);
+  font-family: var(--font);
+  text-transform: uppercase;
+}
+
+.share-instructions {
+  font-size: 0.9rem;
+  color: var(--brown-mid);
+  font-family: var(--font);
+  line-height: 1.5;
+}
+
+body.code-page .btn-primary {
+  width: 100%;
+  padding: 18px;
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fff;
+  background: var(--brown-dark);
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+body.code-page .btn-primary:hover {
+  background: #5a3a00;
+}
+
+@media (max-width: 600px) {
+  body.login-page {
+    padding: 20px;
+    height: auto;
+  }
+
+  body.create-event-page {
+    overflow-x: hidden;
+  }
+
+  .login-container {
+    width: 100%;
+  }
+
+  .create-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .actions {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .home-nav-tabs {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .nav-tab {
+    font-size: 0.75rem;
+    padding: 8px 10px;
+  }
+
+  .event-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .share-code-large {
+    font-size: 2rem;
+    letter-spacing: 0.2em;
+  }
+
+  .steps {
+    width: 100%;
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 18px 1fr 18px 1fr;
+    align-items: start;
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .step-circle {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+
+  .step-label {
+    font-size: 9px;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .step-line {
+    width: 100%;
+    min-width: 0;
+    margin-top: 14px;
+  }
+}
+
+/* ============================================
+   REGISTER PAGE STYLES
+============================================ */
+body.register-page {
+  min-height: 100vh;
+  height: 100vh;
+  background: linear-gradient(
+    to top,
+    var(--bg-orange) 0%,
+    var(--calender-light-orange) 100%
+  );
+  font-family: "Courier New", Courier, monospace;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+body.register-page .login-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 900px;
+}
+
+body.register-page .logo {
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.5px;
+  margin-bottom: 28px;
+  font-family: "Courier New", Courier, monospace;
+}
+
+body.register-page form {
+  width: 100%;
+}
+
+body.register-page .form-row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+body.register-page .input-field {
+  width: 100%;
+  flex: 1;
+  padding: 16px 20px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1rem;
+  color: #8a5a00;
+  background-color: var(--calender-white);
+  border: 2.5px solid var(--calender-orange);
+  border-radius: 12px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+body.register-page .input-field::placeholder {
+  color: var(--calender-orange);
+  font-family: "Courier New", Courier, monospace;
+}
+
+body.register-page .input-field:focus {
+  border-color: var(--calender-dark-orange);
+}
+
+body.register-page .actions {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding: 0 2px;
+}
+
+body.register-page .center-action {
+  justify-content: center;
+}
+
+body.register-page .btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--calender-dark-orange);
+  letter-spacing: 0.02em;
+  padding: 4px 2px;
+  transition: color 0.15s;
+}
+
+body.register-page .btn:hover {
+  color: #ffffff;
+}
+
+body.register-page .message {
+  width: 100%;
+  min-height: 1.4em;
+  margin-top: 14px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+  color: #5a2e00;
+}
+
+@media (max-width: 600px) {
+  body.register-page {
+    height: auto;
+    min-height: 100vh;
+    padding: 20px;
+    align-items: flex-start;
+  }
+
+  body.register-page .login-container {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  body.register-page .form-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  body.register-page .message {
+    display: block;
+    width: 100%;
+    min-height: 24px;
+    margin-top: 16px;
+    font-size: 0.95rem;
+  }
+}
+
+/* ============================================
+   HEATMAP PAGE STYLES
+============================================ */
+/* ─────────────────────────────────────────
+   RESET / BASE
+───────────────────────────────────────── */
+/* ─────────────────────────────────────────
+   PAGE HEADER  (both pages)
+───────────────────────────────────────── */
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 28px 40px 20px;
+}
+
+.header-title {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--brown-dark);
+}
+
+/* ─────────────────────────────────────────
+   STEP INDICATOR  (both pages)
+───────────────────────────────────────── */
+.steps {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 580px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brown-dark);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.step-circle.pending {
+  background: transparent;
+  border: 2px solid var(--brown-mid);
+  color: var(--brown-mid);
+}
+
+.step-label {
+  font-size: 14px;
+  color: var(--brown-mid);
+  white-space: nowrap;
+}
+
+.step-line {
+  flex: 1;
+  height: 1px;
+  background: var(--brown-mid);
+  opacity: 0.4;
+  min-width: 48px;
+}
+
+.step-line.done {
+  opacity: 0.7;
+  background: var(--brown-dark);
+}
+
+/* ─────────────────────────────────────────
+   EVENT NAME ROW  (both pages)
+───────────────────────────────────────── */
+.event-label {
+  font-size: 14px;
+  color: var(--brown-mid);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  min-width: 0;
+}
+
+/* ─────────────────────────────────────────
+   MAIN CONTENT AREA  (both pages)
+───────────────────────────────────────── */
+.content {
+  display: flex;
+  justify-content: center;
+  padding: 24px 40px 40px;
+}
+
+.calendar-card {
+  background: var(--white-soft);
+  border-radius: var(--radius);
+  padding: 24px;
+  width: 100%;
+  max-width: 860px;
+}
+
+/* ─────────────────────────────────────────
+   GRID TOOLBAR  (clear all)
+───────────────────────────────────────── */
+.grid-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.my-picks-btn {
+  background: none;
+  border: 1.5px solid var(--brown-mid);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brown-mid);
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: all 0.12s;
+}
+
+.my-picks-btn:hover,
+.my-picks-btn.active {
+  background: var(--brown-dark);
+  border-color: var(--brown-dark);
+  color: white;
+}
+
+.clear-all-btn {
+  background: none;
+  border: 1.5px solid var(--brown-mid);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brown-mid);
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: all 0.12s;
+}
+
+.clear-all-btn:hover {
+  background: var(--brown-dark);
+  border-color: var(--brown-dark);
+  color: white;
+}
+
+/* ─────────────────────────────────────────
+   HEATMAP-DAYS  —  month calendar grid
+───────────────────────────────────────── */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.month-nav button {
+  background: var(--card);
+  border: 1px solid var(--card-dark);
+  border-radius: var(--radius-sm);
+  width: 34px;
+  height: 34px;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--brown-mid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.month-nav button:hover {
+  background: var(--card-dark);
+}
+
+.month-nav span {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--brown-dark);
+}
+
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.dow {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brown-mid);
+  padding-bottom: 6px;
+}
+
+.day {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  color: var(--brown-dark);
+}
+
+.day.empty {
+  background: transparent;
+  pointer-events: none;
+  border: none;
+}
+.day.out-of-range {
+  opacity: 0.2;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.day.today {
+  box-shadow: 0 0 0 2px #000000;
+}
+.day:hover:not(.empty):not(.out-of-range) {
+  filter: brightness(0.9);
+}
+
+/* ─────────────────────────────────────────
+   HEATMAP-TIMES  —  time-slot grid
+───────────────────────────────────────── */
+.time-grid {
+  display: grid;
+  grid-template-columns: 60px repeat(7, 1fr);
+  user-select: none;
+}
+
+.corner {
+  height: 28px;
+}
+
+.day-header {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brown-dark);
+  padding: 6px 0;
+}
+
+.time-label {
+  font-size: 11px;
+  color: var(--brown-mid);
+  text-align: right;
+  padding-right: 8px;
+  height: 24px;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+.cell {
+  height: 24px;
+  border: 0.5px solid rgba(122, 92, 0, 0.08);
+  cursor: pointer;
+}
+
+.cell:hover {
+  filter: brightness(0.85);
+}
+
+/* ─────────────────────────────────────────
+   HEAT SCALE  (shared by both pages)
+───────────────────────────────────────── */
+.heat-0 {
+  background: var(--heat-0);
+}
+.heat-1 {
+  background: var(--heat-1);
+}
+.heat-2 {
+  background: var(--heat-2);
+}
+.heat-3 {
+  background: var(--heat-3);
+}
+.heat-4 {
+  background: var(--heat-4);
+}
+.heat-5 {
+  background: var(--heat-5);
+}
+
+.heat-3,
+.heat-4,
+.heat-5 {
+  color: white;
+}
+
+.heat-0 {
+  background: var(--heat-0);
+}
+
+/* ─────────────────────────────────────────
+   SIDE PANELS  (both pages)
+───────────────────────────────────────── */
+.content {
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.side-panels {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 160px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 24px;
+}
+
+.side-panel {
+  background: var(--white-soft);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.side-panel-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--brown-mid);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 8px;
+}
+
+.side-panel-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brown-dark);
+  margin-bottom: 4px;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.side-panel-sub {
+  font-size: 11px;
+  color: var(--brown-mid);
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* Share code panel */
+.share-code {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--brown-dark);
+  margin-bottom: 10px;
+}
+
+.copy-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  background: none;
+  border: 1.5px solid var(--brown-mid);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brown-mid);
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: all 0.12s;
+}
+
+.copy-btn:hover {
+  background: var(--brown-dark);
+  border-color: var(--brown-dark);
+  color: white;
+}
+
+/* Hover panel — fades in/out */
+.hover-panel {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.hover-panel.visible {
+  opacity: 1;
+}
+
+.panel-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.panel-list li {
+  font-size: 13px;
+  color: var(--brown-dark);
+}
+
+.panel-list .panel-you {
+  font-weight: 700;
+}
+
+.panel-list .panel-empty {
+  font-size: 12px;
+  color: var(--brown-mid);
+  font-style: italic;
+}
+
+@media (max-width: 600px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    padding: 24px 16px 40px;
+    gap: 20px;
+  }
+
+  .calendar-card {
+    width: 100%;
+    max-width: 860px;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+
+  .side-panels {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 100%;
+    flex-shrink: 0;
+    position: static;
+    top: auto;
+    margin: 0 auto;
+  }
+
+  .side-panel {
+    width: 100%;
+    max-width: 100%;
+    background: var(--white-soft);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-sizing: border-box;
+  }
+
+  .copy-btn {
+    width: 100%;
+  }
+}
