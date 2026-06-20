@@ -1,11 +1,19 @@
-from app import db
+from app import db, limiter
 from app.blueprints import main
 from app.models import User, Event, EventMember, Availability
 from app.forms import LoginForm, RegisterForm
 from app.functionality import add_user, generate_event_code, add_event
 from flask import render_template, redirect, url_for, request, abort, jsonify
-from flask_login import login_required, login_user, logout_user, current_user
+from flask_login import login_required, login_user, logout_user, current_user, fresh_login_required
 from datetime import date, time
+import re
+
+
+def _clean(value, max_len):
+    return str(value or "").strip()[:max_len]
+
+_DAYS_RE = re.compile(r'^[0-6](,[0-6])*$')
+
 
 @main.route("/")
 def index():
@@ -13,6 +21,7 @@ def index():
 
 
 @main.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per 15 minutes")
 def login_page():
     form = LoginForm()
     if form.validate_on_submit():
@@ -25,6 +34,7 @@ def login_page():
 
 
 @main.route("/register", methods=["GET", "POST"])
+@limiter.limit("5 per 15 minutes")
 def register_page():
     form = RegisterForm()
     if form.validate_on_submit():
@@ -32,7 +42,7 @@ def register_page():
             return render_template("register.html.jinja", form=form, error="Username already taken.")
         if User.query.filter_by(email=form.email.data).first():
             return render_template("register.html.jinja", form=form, error="Email already registered.")
-        
+
         add_user(
             form.username.data,
             form.email.data,
@@ -74,12 +84,12 @@ def create_event():
 @login_required
 def heatmap_times():
     return render_template("heatmap_times.html.jinja", is_owner=True, event={
-        "name":      request.args.get("name", "My Event"),
+        "name":      _clean(request.args.get("name", "My Event"), 100),
         "days":      request.args.get("days", "0,1,2,3,4,5,6"),
         "time_from": request.args.get("timeFrom", "09:00"),
         "time_to":   request.args.get("timeTo", "17:00"),
-        "location":  request.args.get("location", ""),
-        "details":   request.args.get("details", ""),
+        "location":  _clean(request.args.get("location", ""), 200),
+        "details":   _clean(request.args.get("details", ""), 1000),
     })
 
 
@@ -87,11 +97,11 @@ def heatmap_times():
 @login_required
 def heatmap_days():
     return render_template("heatmap_days.html.jinja", is_owner=True, event={
-        "name":     request.args.get("name", "My Event"),
+        "name":     _clean(request.args.get("name", "My Event"), 100),
         "from":     request.args.get("from", ""),
         "to":       request.args.get("to", ""),
-        "location": request.args.get("location", ""),
-        "details":  request.args.get("details", ""),
+        "location": _clean(request.args.get("location", ""), 200),
+        "details":  _clean(request.args.get("details", ""), 1000),
     })
 
 
@@ -130,7 +140,8 @@ def event_heatmap(event_id):
         }
         return render_template("heatmap_times.html.jinja",
                                event=event_data, is_owner=is_owner, event_id=event.id)
-    
+
+
 # generates a unique event code and creates the event in the DB
 @main.route("/event/code")
 @login_required
@@ -141,6 +152,8 @@ def event_code():
     date_to   = date.fromisoformat(raw_to)   if raw_to   else None
 
     days_of_week = request.args.get("days", "0,1,2,3,4,5,6")
+    if not _DAYS_RE.match(days_of_week):
+        abort(400)
     raw_time_from = request.args.get("timeFrom", "09:00")
     raw_time_to   = request.args.get("timeTo",   "17:00")
     time_from = time.fromisoformat(raw_time_from)
@@ -148,16 +161,16 @@ def event_code():
 
     event_id = add_event(
         current_user.id,
-        request.args.get("name", "My Event"),
-        request.args.get("location", ""),
-        request.args.get("details", ""),
+        _clean(request.args.get("name", "My Event"), 100),
+        _clean(request.args.get("location", ""), 200),
+        _clean(request.args.get("details", ""), 1000),
         request.args.get("type", "days"),
         (date_from, date_to),
         days_of_week,
         (time_from, time_to)
     )
 
-    return redirect(url_for("main.event_view_code", event_id = event_id))
+    return redirect(url_for("main.event_view_code", event_id=event_id))
 
 
 @main.route("/event/<int:event_id>/code")
@@ -172,6 +185,7 @@ def event_view_code(event_id):
 
 @main.route("/event/<int:event_id>/delete", methods=["POST"])
 @login_required
+@fresh_login_required
 def delete_event(event_id):
     event = Event.query.get_or_404(event_id)
 
@@ -210,9 +224,9 @@ def leave_event(event_id):
 def create_event_post():
     event_type = request.form.get("type", "days")
     params = {
-        "name":     request.form.get("name", "My Event"),
-        "location": request.form.get("location", ""),
-        "details":  request.form.get("details", ""),
+        "name":     _clean(request.form.get("name", "My Event"), 100),
+        "location": _clean(request.form.get("location", ""), 200),
+        "details":  _clean(request.form.get("details", ""), 1000),
     }
     if event_type == "days":
         params["from"] = request.form.get("from", "")
@@ -261,8 +275,12 @@ def save_availability(event_id):
     if not EventMember.query.filter_by(event_id=event_id, user_id=current_user.id).first():
         abort(403)
 
-    data      = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True) or {}
     slot_keys = data.get("slots", [])
+
+    if not isinstance(slot_keys, list) or len(slot_keys) > 2000:
+        abort(400)
+    slot_keys = [str(k)[:50] for k in slot_keys if isinstance(k, str)]
 
     Availability.query.filter_by(event_id=event_id, user_id=current_user.id).delete()
     for key in slot_keys:
@@ -273,6 +291,7 @@ def save_availability(event_id):
 
 @main.route("/event/join", methods=["POST"])
 @login_required
+@limiter.limit("10 per 15 minutes")
 def join_event():
     code = request.form.get("code", "").strip().upper()
     event = Event.query.filter_by(code=code).first()

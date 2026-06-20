@@ -1,8 +1,10 @@
-from flask import Flask
+from flask import Flask, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_bcrypt import Bcrypt
 from flask_wtf.csrf import CSRFProtect
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 
 db = SQLAlchemy()
@@ -10,6 +12,7 @@ bcrypt = Bcrypt()
 csrf = CSRFProtect()  # makes csrf_token() available in all templates
 login_manager = LoginManager()
 login_manager.login_view = "login_page"
+limiter = Limiter(key_func=get_remote_address, default_limits=[])
 
 def create_app(config):
     flask_app = Flask(__name__)
@@ -19,13 +22,18 @@ def create_app(config):
     bcrypt.init_app(flask_app)
     csrf.init_app(flask_app)
     login_manager.init_app(flask_app)
+    limiter.init_app(flask_app)
 
     with flask_app.app_context():
         db.create_all()
 
     from app.blueprints import main
     flask_app.register_blueprint(main)
-    
+
+    @flask_app.errorhandler(429)
+    def too_many_requests(e):
+        return jsonify(error="Too many requests. Please slow down and try again later."), 429
+
     return flask_app
 
 from app import routes, models
@@ -33,4 +41,3 @@ from app import routes, models
 @login_manager.user_loader
 def load_user(user_id):
     return models.User.query.get(int(user_id))
-
