@@ -1,6 +1,6 @@
 from app import db
 from app.models import User, Event, EventMember
-import random
+import secrets
 import string
 from datetime import date, time
 
@@ -24,7 +24,7 @@ def generate_event_code():
     code = ''
     # keep retrying until we land on a code that doesn't already exist
     while True:
-        code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+        code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
         if not Event.query.filter_by(code=code).first():
             break
     return code

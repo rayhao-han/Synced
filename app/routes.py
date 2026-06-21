@@ -1,4 +1,4 @@
-from app import db, limiter
+from app import db, limiter, bcrypt
 from app.blueprints import main
 from app.models import User, Event, EventMember, Availability
 from app.forms import LoginForm, RegisterForm
@@ -34,7 +34,11 @@ def login_page():
     form = LoginForm()
     if form.validate_on_submit():
         user = User.query.filter_by(username=form.username.data).first()
-        if user and user.check_password(form.password.data):
+        # always run bcrypt so response time doesn't reveal whether the username exists
+        password_ok = user.check_password(form.password.data) if user else False
+        if not user:
+            bcrypt.check_password_hash("$2b$12$eImiTXuWVxfM37uY4JANjQ==", "dummy")
+        if user and password_ok:
             login_user(user)
             next_page = request.args.get("next", "")
             if next_page and _is_safe_redirect_url(next_page):
@@ -66,7 +70,7 @@ def register_page():
     return render_template("register.html.jinja", form=form)
 
 
-@main.route("/logout")
+@main.route("/logout", methods=["POST"])
 @login_required
 def logout():
     logout_user()
@@ -162,25 +166,32 @@ def event_heatmap(event_id):
 @main.route("/event/code")
 @login_required
 def event_code():
-    raw_from = request.args.get("from", "")
-    raw_to   = request.args.get("to", "")
-    date_from = date.fromisoformat(raw_from) if raw_from else None
-    date_to   = date.fromisoformat(raw_to)   if raw_to   else None
-
-    days_of_week = request.args.get("days", "0,1,2,3,4,5,6")
-    if not _DAYS_RE.match(days_of_week):
+    event_type = request.args.get("type", "days")
+    if event_type not in ("days", "week"):
         abort(400)
-    raw_time_from = request.args.get("timeFrom", "09:00")
-    raw_time_to   = request.args.get("timeTo",   "17:00")
-    time_from = time.fromisoformat(raw_time_from)
-    time_to   = time.fromisoformat(raw_time_to)
+
+    try:
+        raw_from  = request.args.get("from", "")
+        raw_to    = request.args.get("to", "")
+        date_from = date.fromisoformat(raw_from) if raw_from else None
+        date_to   = date.fromisoformat(raw_to)   if raw_to   else None
+
+        days_of_week = request.args.get("days", "0,1,2,3,4,5,6")
+        if not _DAYS_RE.match(days_of_week):
+            abort(400)
+        raw_time_from = request.args.get("timeFrom", "09:00")
+        raw_time_to   = request.args.get("timeTo",   "17:00")
+        time_from = time.fromisoformat(raw_time_from)
+        time_to   = time.fromisoformat(raw_time_to)
+    except ValueError:
+        abort(400)
 
     event_id = add_event(
         current_user.id,
         _clean(request.args.get("name", "My Event"), 100),
         _clean(request.args.get("location", ""), 200),
         _clean(request.args.get("details", ""), 1000),
-        request.args.get("type", "days"),
+        event_type,
         (date_from, date_to),
         days_of_week,
         (time_from, time_to)
