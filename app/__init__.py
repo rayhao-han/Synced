@@ -33,6 +33,9 @@ def create_app(config=None):
     limiter.init_app(flask_app)
     migrate.init_app(flask_app, db)
 
+    with flask_app.app_context():
+        db.create_all()
+
     from app.blueprints import main
     flask_app.register_blueprint(main)
 

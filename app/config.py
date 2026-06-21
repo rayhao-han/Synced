@@ -1,5 +1,6 @@
 import os
 from datetime import timedelta
+from sqlalchemy.pool import NullPool
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
@@ -16,16 +17,12 @@ class Config:
 class DeploymentConfig(Config):
     SECRET_KEY = os.environ.get("SECRET_KEY")
     SESSION_COOKIE_SECURE = True
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL",
-        "sqlite:///" + os.path.join(BASE_DIR, "..", "app.db")
-    )
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        "pool_size": 5,
-        "max_overflow": 2,
-        "pool_recycle": 300,
-        "pool_pre_ping": True,
-    }
+    # Neon (and some providers) give postgres:// — SQLAlchemy requires postgresql://
+    _raw_db_url = os.environ.get("DATABASE_URL", "sqlite:///" + os.path.join(BASE_DIR, "..", "app.db"))
+    SQLALCHEMY_DATABASE_URI = _raw_db_url.replace("postgres://", "postgresql://", 1)
+    # NullPool is required for serverless: each function invocation gets its own connection,
+    # there is no persistent process to hold a pool across requests
+    SQLALCHEMY_ENGINE_OPTIONS = {"poolclass": NullPool}
 
 class TestConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory"
