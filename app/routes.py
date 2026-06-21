@@ -6,11 +6,18 @@ from app.functionality import add_user, generate_event_code, add_event
 from flask import render_template, redirect, url_for, request, abort, jsonify
 from flask_login import login_required, login_user, logout_user, current_user, fresh_login_required
 from datetime import date, time
+from urllib.parse import urlparse, urljoin as _urljoin
 import re
 
 
 def _clean(value, max_len):
     return str(value or "").strip()[:max_len]
+
+
+def _is_safe_redirect_url(target: str) -> bool:
+    ref  = urlparse(request.host_url)
+    test = urlparse(_urljoin(request.host_url, target))
+    return test.scheme in ("http", "https") and ref.netloc == test.netloc
 
 _DAYS_RE = re.compile(r'^[0-6](,[0-6])*$')
 
@@ -28,6 +35,9 @@ def login_page():
         user = User.query.filter_by(username=form.username.data).first()
         if user and user.check_password(form.password.data):
             login_user(user)
+            next_page = request.args.get("next", "")
+            if next_page and _is_safe_redirect_url(next_page):
+                return redirect(next_page)
             return redirect(url_for("main.home_page"))
         return render_template("login.html.jinja", form=form, error="Invalid username or password.")
     return render_template("login.html.jinja", form=form)
@@ -180,7 +190,23 @@ def event_view_code(event_id):
     # only members can see the code
     if not EventMember.query.filter_by(event_id=event_id, user_id=current_user.id).first():
         abort(403)
-    return render_template("code.html.jinja", event=event, is_owner=(event.organizer_id == current_user.id))
+    join_url = url_for("main.join_via_link", code=event.code, _external=True)
+    return render_template("code.html.jinja", event=event,
+                           is_owner=(event.organizer_id == current_user.id),
+                           join_url=join_url)
+
+
+@main.route("/join/<code>")
+@login_required
+@limiter.limit("10 per 15 minutes")
+def join_via_link(code):
+    event = Event.query.filter_by(code=code.upper()).first()
+    if not event:
+        return redirect(url_for("main.home_page", join_error="Code not found. Double-check and try again."))
+    if not EventMember.query.filter_by(event_id=event.id, user_id=current_user.id).first():
+        db.session.add(EventMember(event_id=event.id, user_id=current_user.id))
+        db.session.commit()
+    return redirect(url_for("main.event_heatmap", event_id=event.id))
 
 
 @main.route("/event/<int:event_id>/delete", methods=["POST"])

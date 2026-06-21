@@ -30,7 +30,8 @@
         <p class="time-range-label">YOUR EVENT CODE</p>
         <p class="share-code-large">{{ event.code }}</p>
         <p class="share-instructions">Share this code with your group so they can submit their availability.</p>
-        <button class="btn-primary" onclick="navigator.clipboard.writeText('{{ event.code }}')">Copy Code</button>
+        <button class="btn-primary" id="copy-code-btn" onclick="copyText('{{ event.code }}', this)">Copy Code</button>
+        <button class="btn-primary" id="copy-link-btn" onclick="copyText('{{ join_url }}', this)" style="margin-top:12px;">Copy Link</button>
         <a id="go-home" href="/home" class="btn-primary" style="display:block; text-align:center; margin-top:12px; text-decoration:none;">Done → Go to Home</a>
       </div>
     </div>
@@ -38,5 +39,13 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='javascript/code.js') }}"></script>
+<script>
+  function copyText(text, btn) {
+    navigator.clipboard.writeText(text).then(function () {
+      var orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(function () { btn.textContent = orig; }, 1500);
+    });
+  }
+</script>
 {% endblock %}
