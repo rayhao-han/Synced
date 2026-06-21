@@ -5,6 +5,7 @@ from app.forms import LoginForm, RegisterForm
 from app.functionality import add_user, generate_event_code, add_event
 from flask import render_template, redirect, url_for, request, abort, jsonify
 from flask_login import login_required, login_user, logout_user, current_user, fresh_login_required
+from sqlalchemy.orm import joinedload
 from datetime import date, time
 from urllib.parse import urlparse, urljoin as _urljoin
 import re
@@ -75,8 +76,13 @@ def logout():
 @main.route("/home")
 @login_required
 def home_page():
-    # grab every event this user is part of (as organiser or member)
-    memberships = EventMember.query.filter_by(user_id=current_user.id).all()
+    # grab every event this user is part of — joinedload avoids N+1 queries
+    memberships = (
+        EventMember.query
+        .filter_by(user_id=current_user.id)
+        .options(joinedload(EventMember.event))
+        .all()
+    )
     events = [m.event for m in memberships]
     join_error = request.args.get("join_error")
     create_event_url = url_for("main.create_event")

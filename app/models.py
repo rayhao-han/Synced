@@ -64,8 +64,11 @@ class EventMember(db.Model):
     user_id   = db.Column(db.Integer, db.ForeignKey('user.id'),  nullable=False)
     joined_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
-    # can't join the same event twice
-    __table_args__ = (db.UniqueConstraint('event_id', 'user_id'),)
+    # can't join the same event twice; index user_id for home page lookups
+    __table_args__ = (
+        db.UniqueConstraint('event_id', 'user_id'),
+        db.Index('ix_eventmember_user_id', 'user_id'),
+    )
 
     def __repr__(self):
         return f"<EventMember event={self.event_id} user={self.user_id}>"
@@ -78,7 +81,11 @@ class Availability(db.Model):
     user_id  = db.Column(db.Integer, db.ForeignKey('user.id'),  nullable=False)
     slot_key = db.Column(db.String(20), nullable=False)  # "YYYY-MM-DD" or "dayIndex-absoluteSlot"
 
-    __table_args__ = (db.UniqueConstraint('event_id', 'user_id', 'slot_key'),)
+    # index event_id for fast heatmap queries
+    __table_args__ = (
+        db.UniqueConstraint('event_id', 'user_id', 'slot_key'),
+        db.Index('ix_availability_event_id', 'event_id'),
+    )
 
     def __repr__(self):
         return f"<Availability event={self.event_id} user={self.user_id} slot={self.slot_key}>"

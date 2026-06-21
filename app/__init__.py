@@ -5,6 +5,7 @@ from flask_bcrypt import Bcrypt
 from flask_wtf.csrf import CSRFProtect
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from flask_migrate import Migrate
 
 
 db = SQLAlchemy()
@@ -13,19 +14,24 @@ csrf = CSRFProtect()  # makes csrf_token() available in all templates
 login_manager = LoginManager()
 login_manager.login_view = "login_page"
 limiter = Limiter(key_func=get_remote_address, default_limits=[])
+migrate = Migrate()
 
-def create_app(config):
+def create_app(config=None):
+    from app.config import Config
+    if config is None:
+        config = Config
     flask_app = Flask(__name__)
     flask_app.config.from_object(config)
+
+    if not flask_app.config.get("SECRET_KEY"):
+        raise RuntimeError("SECRET_KEY environment variable must be set")
 
     db.init_app(flask_app)
     bcrypt.init_app(flask_app)
     csrf.init_app(flask_app)
     login_manager.init_app(flask_app)
     limiter.init_app(flask_app)
-
-    with flask_app.app_context():
-        db.create_all()
+    migrate.init_app(flask_app, db)
 
     from app.blueprints import main
     flask_app.register_blueprint(main)
