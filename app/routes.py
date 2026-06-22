@@ -37,10 +37,7 @@ def login_page():
     next_url = request.form.get("next", "") or request.args.get("next", "")
     if form.validate_on_submit():
         user = User.query.filter_by(username=form.username.data).first()
-        # always run bcrypt so response time doesn't reveal whether the username exists
         password_ok = user.check_password(form.password.data) if user else False
-        if not user:
-            bcrypt.check_password_hash(bcrypt.generate_password_hash("dummy"), "dummy")
         if user and password_ok:
             login_user(user)
             if next_url and _is_safe_redirect_url(next_url):

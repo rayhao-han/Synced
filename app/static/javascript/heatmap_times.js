@@ -59,6 +59,22 @@ async function loadAvailability() {
   for (const key of data.my_slots)                        myData[key]    = true;
   for (const [k, v] of Object.entries(data.group_data))  groupData[k]   = v;
   for (const [k, v] of Object.entries(data.people_data)) peopleData[k]  = v;
+
+  // apply slots selected during create-flow (saved before redirect, before event had an ID)
+  const pending = sessionStorage.getItem('pending_slots');
+  if (pending) {
+    sessionStorage.removeItem('pending_slots');
+    const slots = JSON.parse(pending);
+    for (const k of slots) {
+      if (!myData[k]) {
+        myData[k]     = true;
+        groupData[k]  = (groupData[k] || 0) + 1;
+        peopleData[k] = ['You', ...(peopleData[k] || [])];
+      }
+    }
+    if (slots.length > 0) saveAvailability();
+  }
+
   render();
   updatePopular();
 }

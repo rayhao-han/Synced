@@ -90,6 +90,8 @@
       btn.disabled = true;
       btn.textContent = 'Creating…';
       if (window.showPageLoader) window.showPageLoader();
+      // persist selections so they survive the redirect to the new event page
+      sessionStorage.setItem('pending_slots', JSON.stringify(Object.keys(myData)));
       const params = new URLSearchParams({
         name:           EVENT_NAME,
         type:           'days',

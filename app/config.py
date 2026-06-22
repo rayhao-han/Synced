@@ -13,8 +13,10 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     PERMANENT_SESSION_LIFETIME = timedelta(hours=24)
     MAX_CONTENT_LENGTH = 1 * 1024 * 1024  # 1 MB
+    RATELIMIT_ENABLED = False  # disabled for local dev; re-enabled in DeploymentConfig
 
 class DeploymentConfig(Config):
+    RATELIMIT_ENABLED = True
     SECRET_KEY = os.environ.get("SECRET_KEY")
     SESSION_COOKIE_SECURE = True
     # Neon (and some providers) give postgres:// — SQLAlchemy requires postgresql://
