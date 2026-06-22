@@ -31,7 +31,7 @@
           (function () {
             var loader  = document.getElementById('page-loader');
             var factEl  = document.getElementById('loader-fact');
-            var _idx    = 0;
+            var _idx    = parseInt(sessionStorage.getItem('_factIdx') || '0');
             var _facts  = [
               "A day on Venus lasts longer than a year on Venus.",
               "Light from the Sun takes about 8 minutes to reach Earth.",
@@ -138,6 +138,7 @@
               if (factEl) {
                 factEl.textContent = _facts[_idx % _facts.length];
                 _idx++;
+                sessionStorage.setItem('_factIdx', _idx);
               }
               loader.classList.add('visible');
             };
