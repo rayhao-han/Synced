@@ -25,5 +25,7 @@ class DeploymentConfig(Config):
     SQLALCHEMY_ENGINE_OPTIONS = {"poolclass": NullPool}
 
 class TestConfig(Config):
-    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory"
+    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     TESTING = True
+    RATELIMIT_ENABLED = False
+    WTF_CSRF_ENABLED = False

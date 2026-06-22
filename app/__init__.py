@@ -12,7 +12,7 @@ db = SQLAlchemy()
 bcrypt = Bcrypt()
 csrf = CSRFProtect()  # makes csrf_token() available in all templates
 login_manager = LoginManager()
-login_manager.login_view = "login_page"
+login_manager.login_view = "main.login_page"
 limiter = Limiter(key_func=get_remote_address, default_limits=[])
 migrate = Migrate()
 
@@ -32,9 +32,6 @@ def create_app(config=None):
     login_manager.init_app(flask_app)
     limiter.init_app(flask_app)
     migrate.init_app(flask_app, db)
-
-    with flask_app.app_context():
-        db.create_all()
 
     from app.blueprints import main
     flask_app.register_blueprint(main)
