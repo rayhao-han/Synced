@@ -1,7 +1,7 @@
 from app import db, limiter, bcrypt
 from app.blueprints import main
 from app.models import User, Event, EventMember, Availability
-from app.forms import LoginForm, RegisterForm
+from app.forms import LoginForm, RegisterForm, ProfileForm
 from app.functionality import add_user, generate_event_code, add_event
 import secrets
 from flask import render_template, redirect, url_for, request, abort, jsonify, session
@@ -33,6 +33,8 @@ def index():
 @limiter.limit("5 per 15 minutes")
 def login_page():
     form = LoginForm()
+    # preserve the next param across both GET (Flask-Login redirect) and POST (form submission)
+    next_url = request.form.get("next", "") or request.args.get("next", "")
     if form.validate_on_submit():
         user = User.query.filter_by(username=form.username.data).first()
         # always run bcrypt so response time doesn't reveal whether the username exists
@@ -41,23 +43,23 @@ def login_page():
             bcrypt.check_password_hash("$2b$12$eImiTXuWVxfM37uY4JANjQ==", "dummy")
         if user and password_ok:
             login_user(user)
-            next_page = request.args.get("next", "")
-            if next_page and _is_safe_redirect_url(next_page):
-                return redirect(next_page)
+            if next_url and _is_safe_redirect_url(next_url):
+                return redirect(next_url)
             return redirect(url_for("main.home_page"))
-        return render_template("login.html.jinja", form=form, error="Invalid username or password.")
-    return render_template("login.html.jinja", form=form)
+        return render_template("login.html.jinja", form=form, error="Invalid username or password.", next_url=next_url)
+    return render_template("login.html.jinja", form=form, next_url=next_url)
 
 
 @main.route("/register", methods=["GET", "POST"])
 @limiter.limit("5 per 15 minutes")
 def register_page():
     form = RegisterForm()
+    next_url = request.form.get("next", "") or request.args.get("next", "")
     if form.validate_on_submit():
         if User.query.filter_by(username=form.username.data).first():
-            return render_template("register.html.jinja", form=form, error="Username already taken.")
+            return render_template("register.html.jinja", form=form, error="Username already taken.", next_url=next_url)
         if User.query.filter_by(email=form.email.data).first():
-            return render_template("register.html.jinja", form=form, error="Email already registered.")
+            return render_template("register.html.jinja", form=form, error="Email already registered.", next_url=next_url)
 
         add_user(
             form.username.data,
@@ -67,8 +69,13 @@ def register_page():
             form.password.data
         )
 
-        return redirect(url_for("main.login_page"))
-    return render_template("register.html.jinja", form=form)
+        # auto-login so new users land directly on the heatmap when joining via link
+        new_user = User.query.filter_by(username=form.username.data).first()
+        login_user(new_user)
+        if next_url and _is_safe_redirect_url(next_url):
+            return redirect(next_url)
+        return redirect(url_for("main.home_page"))
+    return render_template("register.html.jinja", form=form, next_url=next_url)
 
 
 @main.route("/logout", methods=["POST"])
@@ -92,6 +99,23 @@ def home_page():
     join_error = request.args.get("join_error")
     create_event_url = url_for("main.create_event")
     return render_template("home.html.jinja", events=events, join_error=join_error, create_event_url=create_event_url)
+
+
+@main.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile_page():
+    form = ProfileForm(obj=current_user)
+    if form.validate_on_submit():
+        if form.email.data != current_user.email:
+            if User.query.filter_by(email=form.email.data).first():
+                return render_template("profile.html.jinja", form=form, error="That email is already in use.")
+        current_user.first_name   = _clean(form.first_name.data,   64)
+        current_user.last_name    = _clean(form.last_name.data,    64)
+        current_user.email        = form.email.data.strip()
+        current_user.phone_number = form.phone_number.data.strip() or None
+        db.session.commit()
+        return redirect(url_for("main.profile_page", saved=1))
+    return render_template("profile.html.jinja", form=form, saved=request.args.get("saved"))
 
 
 @main.route("/event")

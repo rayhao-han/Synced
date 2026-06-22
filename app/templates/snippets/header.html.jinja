@@ -4,7 +4,17 @@
         <span class="home-wordmark">Synced</span>
     </div>
     <div class="topbar-user">
-        <span class="topbar-username">{{ current_user.first_name }}</span>
+        <div class="user-dropdown-wrap" id="user-dropdown-wrap">
+            <button class="topbar-username" id="user-menu-btn" type="button" aria-haspopup="true" aria-expanded="false">
+                {{ current_user.first_name }}
+            </button>
+            <div class="user-dropdown" id="user-dropdown" role="menu">
+                <p class="dropdown-name">{{ current_user.first_name }} {{ current_user.last_name }}</p>
+                <p class="dropdown-detail">{{ current_user.email }}</p>
+                <p class="dropdown-detail">{{ current_user.phone_number or '—' }}</p>
+                <a href="/profile" class="dropdown-edit-btn">Edit profile</a>
+            </div>
+        </div>
         <form method="POST" action="/logout" style="display:inline;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="logout-btn" title="Logout">
@@ -17,3 +27,22 @@
         </form>
     </div>
 </div>
+
+<script>
+(function () {
+    var wrap = document.getElementById('user-dropdown-wrap');
+    var btn  = document.getElementById('user-menu-btn');
+    if (!wrap || !btn) return;
+
+    btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = wrap.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open);
+    });
+
+    document.addEventListener('click', function () {
+        wrap.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+    });
+})();
+</script>

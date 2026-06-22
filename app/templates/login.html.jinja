@@ -10,11 +10,12 @@
 
     <form id="loginForm" action="/login" method="POST">
         {{ form.hidden_tag() }}
+        <input type="hidden" name="next" value="{{ next_url or '' }}">
         <input id="username" name="username" class="input-field" type="text" placeholder="Username:" />
         <input id="password" name="password" class="input-field" type="password" placeholder="Password:" />
 
         <div class="actions">
-            <a href="/register" id="registerBtn" class="btn">Register</a>
+            <a href="/register{% if next_url %}?next={{ next_url }}{% endif %}" id="registerBtn" class="btn">Register</a>
             <button type="submit" id="signinBtn" class="btn">Sign in</button>
         </div>
 

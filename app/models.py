@@ -10,6 +10,7 @@ class User(UserMixin, db.Model):
     first_name    = db.Column(db.String(64),  nullable=False)
     last_name     = db.Column(db.String(64),  nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
+    phone_number  = db.Column(db.String(20),  nullable=True)
     created_at    = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
     def set_password(self, password):

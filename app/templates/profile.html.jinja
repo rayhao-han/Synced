@@ -1,0 +1,43 @@
+{% extends "base.html.jinja" %}
+{% block title %}Edit Profile{% endblock %}
+{% block body_class %}login-page{% endblock %}
+
+{% block body %}
+<div class="login-container">
+    <div class="logo">
+        <svg width="36" height="36" viewBox="0 0 100 100"><use href="#synced-logo"/></svg> ynced
+    </div>
+
+    <p class="profile-subtitle">Edit your profile</p>
+
+    {% if saved %}
+        <p class="message success">Changes saved!</p>
+    {% endif %}
+
+    <form id="profileForm" action="/profile" method="POST">
+        {{ form.hidden_tag() }}
+
+        <div class="form-row">
+            <input type="text" name="first_name" class="input-field" placeholder="First Name:"
+                   value="{{ form.first_name.data or '' }}" />
+            <input type="text" name="last_name" class="input-field" placeholder="Last Name:"
+                   value="{{ form.last_name.data or '' }}" />
+        </div>
+
+        <input type="email" name="email" class="input-field" placeholder="Email:"
+               value="{{ form.email.data or '' }}" />
+
+        <input type="tel" name="phone_number" class="input-field" placeholder="Phone number (optional):"
+               value="{{ form.phone_number.data or '' }}" />
+
+        {% if error %}
+            <p class="message error">{{ error }}</p>
+        {% endif %}
+
+        <div class="actions">
+            <a href="/home" class="btn">← Back</a>
+            <button type="submit" class="btn">Save</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

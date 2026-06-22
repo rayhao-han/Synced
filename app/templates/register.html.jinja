@@ -14,6 +14,7 @@
 
     <form id="registerForm" action="/register" method="POST">
         {{ form.hidden_tag() }}
+        <input type="hidden" name="next" value="{{ next_url or '' }}">
         <div class="form-row">
             <input type="text" id="firstName" name="first_name" class="input-field" placeholder="First Name:" />
             <input type="text" id="lastName" name="last_name" class="input-field" placeholder="Last Name:" />
