@@ -19,6 +19,7 @@
               <span></span><span></span><span></span>
             </div>
             <p class="loader-label">syncing...</p>
+            <p class="loader-fact" id="loader-fact"></p>
           </div>
         </div>
 
@@ -28,9 +29,116 @@
 
         <script>
           (function () {
-            var loader = document.getElementById('page-loader');
+            var loader  = document.getElementById('page-loader');
+            var factEl  = document.getElementById('loader-fact');
+            var _idx    = 0;
+            var _facts  = [
+              "A day on Venus lasts longer than a year on Venus.",
+              "Light from the Sun takes about 8 minutes to reach Earth.",
+              "The word 'clock' comes from the Latin 'clocca', meaning bell.",
+              "Ancient Egyptians were among the first to divide the day into 24 hours.",
+              "The shortest measurable unit of time is Planck time — about 10⁻⁴³ seconds.",
+              "Standard time zones were first adopted by North American railroads in 1883.",
+              "GPS satellites must account for time dilation from Einstein's relativity.",
+              "The oldest known calendar dates to around 8,000 BC in Scotland.",
+              "The Gregorian calendar has a margin of error of just 26 seconds per year.",
+              "A 'jiffy' is a real unit — roughly 10 milliseconds in physics.",
+              "At the speed of light, time would stop from the traveler's perspective.",
+              "Astronauts on the ISS age a few milliseconds slower than people on Earth each day.",
+              "The universe is estimated to be about 13.8 billion years old.",
+              "Earth formed about 4.54 billion years ago.",
+              "The T. rex lived closer in time to us than to the Stegosaurus.",
+              "Woolly mammoths were still alive when Egyptians built the Great Pyramid.",
+              "Cleopatra lived closer in time to the Moon landing than to the pyramids' construction.",
+              "Oxford University is older than the Aztec Empire.",
+              "Nintendo was founded in 1889 — before the automobile was widespread.",
+              "The fax machine was invented before the telephone.",
+              "Sundials predate mechanical clocks by over 3,000 years.",
+              "A 'score' equals 20 years — as in Lincoln's 'Four score and seven years ago.'",
+              "In ancient Rome, hours were longer in summer than in winter.",
+              "There are 39 recognized time zones — some offset by just 30 or 45 minutes.",
+              "Nepal's time zone is UTC+5:45 — one of the world's unusual offsets.",
+              "Your heart beats about 100,000 times per day.",
+              "You blink roughly 15–20 times per minute — about 10 million times per year.",
+              "Light from our nearest star takes 4.24 years to reach Earth.",
+              "A human generation is typically estimated at 25–30 years.",
+              "Pluto takes 248 Earth years to complete one orbit of the Sun.",
+              "A day on Mars is 24 hours, 37 minutes, and 22 seconds long.",
+              "The Big Bang was 13.8 billion years ago; the first stars formed 100 million years later.",
+              "Ancient Babylonians invented the 60-minute hour because 60 divides evenly by many numbers.",
+              "Russia didn't adopt the Gregorian calendar until 1918.",
+              "Britain skipped 11 days in 1752 when it switched from the Julian calendar.",
+              "The first digital clock was invented by Josef Palcko in 1956.",
+              "Your brain takes 200–400 ms to register a stimulus as happening 'now'.",
+              "We tend to perceive time as moving faster the older we get.",
+              "Your circadian rhythm is primarily set by exposure to light.",
+              "Jet lag occurs when your body clock is out of sync with the local time zone.",
+              "Bacteria can divide as often as every 20 minutes under ideal conditions.",
+              "Radiocarbon dating can measure the age of organic material up to ~50,000 years.",
+              "An Olympic sprint can be decided by as little as 1/100th of a second.",
+              "The fastest documented human reaction time is around 0.101 seconds.",
+              "Humans have only existed for about 0.007% of Earth's total history.",
+              "The half-life of uranium-238 is about 4.5 billion years — close to Earth's age.",
+              "A 'fortnight' means exactly 14 nights, or two weeks.",
+              "Leap years exist because Earth's orbit takes roughly 365.25 days.",
+              "Julius Caesar added 90 extra days in 46 BC to realign the Roman calendar.",
+              "The Mayan Long Count calendar spans cycles of approximately 5,125 years.",
+              "A 'moment' in medieval timekeeping was defined as exactly 1.5 minutes.",
+              "The word 'time' is the most frequently used noun in the English language.",
+              "Before alarm clocks, 'knocker-uppers' were paid to tap on people's windows.",
+              "China's first mechanical clock was built around AD 725.",
+              "The hourglass was invented around the 8th or 9th century.",
+              "Animals like bees and birds have internal clocks accurate to within minutes.",
+              "Plants use day length to decide when to flower — this is called photoperiodism.",
+              "A year on Mercury is just 88 Earth days long.",
+              "A year on Uranus lasts 84 Earth years.",
+              "A day on Jupiter is only about 10 hours long.",
+              "The first wristwatch was created for a woman in 1868.",
+              "Pocket watches were the standard until World War I made wristwatches practical.",
+              "A chronometer was originally designed to help sailors calculate longitude at sea.",
+              "Einstein developed special relativity at the age of 26.",
+              "Einstein's twin paradox: a traveling twin ages slower than the one who stays home.",
+              "Near a black hole's event horizon, time slows to a near standstill.",
+              "The oldest known sundial dates to around 1500 BC in Egypt.",
+              "The Romans originally had a 10-month calendar, leaving winter unmeasured.",
+              "January and February were added to the Roman calendar around 713 BC.",
+              "The word 'calendar' comes from 'Kalendae' — the Latin name for the first day of the month.",
+              "A 'lustrum' was an ancient Roman unit of time equal to five years.",
+              "The Holocene epoch — our current geological era — began about 11,700 years ago.",
+              "In Japan, years are also counted by imperial era — 2025 is Reiwa 7.",
+              "The Islamic calendar is 11 days shorter than the solar year.",
+              "There are approximately 31.5 million seconds in a year.",
+              "Sound travels about one mile every 5 seconds — handy for timing lightning.",
+              "The Moon's reflected light takes about 1.3 seconds to reach Earth.",
+              "Light from the edge of the observable universe took 13.8 billion years to reach us.",
+              "By age 70 you will have slept for roughly 25 years.",
+              "You spend about 3 years of your life eating.",
+              "Deep focus — or 'flow state' — can make hours feel like minutes.",
+              "Fear can make time feel like it slows down by sharpening sensory awareness.",
+              "Memory compression makes distant events feel more recent than they are.",
+              "Newborns have almost no sense of time at all.",
+              "As each year passes, it represents a smaller fraction of your total life — so it feels shorter.",
+              "The sense of 'now' is a construction — your brain stitches together a moment from multiple signals.",
+              "Dolphins can track time intervals with remarkable accuracy.",
+              "Some trees grow one ring per year and can live for thousands of years.",
+              "The oldest known living tree is a bristlecone pine over 5,000 years old.",
+              "A blue whale's heart beats about 2 times per minute; a hummingbird's, about 1,200.",
+              "The fastest-spinning pulsar rotates 716 times per second.",
+              "The shortest war in recorded history lasted between 38 and 45 minutes.",
+              "Samuel Morse patented the telegraph in 1837 — before the first photograph was taken.",
+              "The first paper calendar was printed in Germany around 1457.",
+              "Light takes about 1.3 seconds to travel from the Moon to Earth.",
+              "A second was originally defined as 1/86,400th of a solar day.",
+              "The atomic clock is accurate to within one second over 300 million years.",
+              "There are more possible chess games than atoms in the observable universe.",
+              "Time is the only resource you can never earn back once it's spent."
+            ];
 
             window.showPageLoader = function () {
+              if (factEl) {
+                factEl.textContent = _facts[_idx % _facts.length];
+                _idx++;
+              }
               loader.classList.add('visible');
             };
 

@@ -96,8 +96,20 @@ body {
   gap: 18px;
   background: var(--card);
   border-radius: 20px;
-  padding: 36px 48px;
+  padding: 44px 52px;
   box-shadow: 0 8px 32px rgba(61, 43, 0, 0.18);
+  max-width: 320px;
+}
+
+.loader-fact {
+  font-family: var(--font);
+  font-size: 0.78rem;
+  color: var(--brown-mid);
+  text-align: center;
+  line-height: 1.55;
+  font-style: italic;
+  margin: 0;
+  opacity: 0.85;
 }
 
 .loader-dots {
@@ -1518,6 +1530,12 @@ body.register-page .message {
 /* ============================================
    HEATMAP PAGE STYLES
 ============================================ */
+/* body on heatmap pages scrolls past 100vh — let it grow and pin the gradient to the viewport */
+body.heatmap-times-page,
+body.heatmap-days-page {
+  height: auto;
+  background-attachment: fixed;
+}
 /* ─────────────────────────────────────────
    RESET / BASE
 ───────────────────────────────────────── */
