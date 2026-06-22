@@ -83,15 +83,21 @@
     const EVENT_DETAILS   = {{ (event.details  or '') | tojson }};
     const EVENT_ID        = {{ event_id | tojson if event_id is defined and event_id != None else 'null' }};
     const CSRF_TOKEN      = {{ csrf_token() | tojson }};
+    const CREATION_TOKEN  = {{ (creation_token if creation_token is defined else '') | tojson }};
 
     function goToInvite() {
+      const btn = document.getElementById('go-to-code');
+      btn.disabled = true;
+      btn.textContent = 'Creating…';
+      if (window.showPageLoader) window.showPageLoader();
       const params = new URLSearchParams({
-        name:     EVENT_NAME,
-        type:     'days',
-        from:     EVENT_DATE_FROM,
-        to:       EVENT_DATE_TO,
-        location: EVENT_LOCATION,
-        details:  EVENT_DETAILS
+        name:           EVENT_NAME,
+        type:           'days',
+        from:           EVENT_DATE_FROM,
+        to:             EVENT_DATE_TO,
+        location:       EVENT_LOCATION,
+        details:        EVENT_DETAILS,
+        creation_token: CREATION_TOKEN
       });
       window.location.href = '/event/code?' + params.toString();
     }

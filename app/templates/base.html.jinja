@@ -12,9 +12,51 @@
     </head>
 
     <body class="{% block body_class %}{% endblock %}">
+        <!-- Page loading overlay — shown on all navigations -->
+        <div id="page-loader" aria-hidden="true">
+          <div class="loader-card">
+            <div class="loader-dots">
+              <span></span><span></span><span></span>
+            </div>
+            <p class="loader-label">syncing...</p>
+          </div>
+        </div>
+
         {% include "snippets/logo.html.jinja" %}
         {% block body %}{% endblock %}
         {% block scripts %}{% endblock %}
+
+        <script>
+          (function () {
+            var loader = document.getElementById('page-loader');
+
+            window.showPageLoader = function () {
+              loader.classList.add('visible');
+            };
+
+            // Show on link clicks (same-origin only)
+            document.addEventListener('click', function (e) {
+              var a = e.target.closest('a[href]');
+              if (!a || a.getAttribute('target') === '_blank') return;
+              var href = a.getAttribute('href') || '';
+              if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('javascript:')) return;
+              try {
+                var url = new URL(href, location.href);
+                if (url.origin === location.origin) window.showPageLoader();
+              } catch (err) {}
+            });
+
+            // Show on form submissions
+            document.addEventListener('submit', function () {
+              window.showPageLoader();
+            });
+
+            // Hide when page is shown (covers bfcache restores too)
+            window.addEventListener('pageshow', function () {
+              loader.classList.remove('visible');
+            });
+          })();
+        </script>
     </body>
 </html>
 

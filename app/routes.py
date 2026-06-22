@@ -3,7 +3,8 @@ from app.blueprints import main
 from app.models import User, Event, EventMember, Availability
 from app.forms import LoginForm, RegisterForm
 from app.functionality import add_user, generate_event_code, add_event
-from flask import render_template, redirect, url_for, request, abort, jsonify
+import secrets
+from flask import render_template, redirect, url_for, request, abort, jsonify, session
 from flask_login import login_required, login_user, logout_user, current_user, fresh_login_required
 from sqlalchemy.orm import joinedload
 from datetime import date, time
@@ -103,7 +104,8 @@ def create_event():
 @main.route("/event/heatmap_times")
 @login_required
 def heatmap_times():
-    return render_template("heatmap_times.html.jinja", is_owner=True, event={
+    creation_token = secrets.token_hex(16)
+    return render_template("heatmap_times.html.jinja", is_owner=True, creation_token=creation_token, event={
         "name":      _clean(request.args.get("name", "My Event"), 100),
         "days":      request.args.get("days", "0,1,2,3,4,5,6"),
         "time_from": request.args.get("timeFrom", "09:00"),
@@ -116,7 +118,8 @@ def heatmap_times():
 @main.route("/event/heatmap_days")
 @login_required
 def heatmap_days():
-    return render_template("heatmap_days.html.jinja", is_owner=True, event={
+    creation_token = secrets.token_hex(16)
+    return render_template("heatmap_days.html.jinja", is_owner=True, creation_token=creation_token, event={
         "name":     _clean(request.args.get("name", "My Event"), 100),
         "from":     request.args.get("from", ""),
         "to":       request.args.get("to", ""),
@@ -166,6 +169,14 @@ def event_heatmap(event_id):
 @main.route("/event/code")
 @login_required
 def event_code():
+    # Idempotency: if the same creation_token is seen again, return the existing event
+    # instead of inserting a duplicate. This covers rapid double-clicks and browser-back.
+    creation_token = request.args.get("creation_token", "")
+    if creation_token:
+        existing_id = session.get("event_tokens", {}).get(creation_token)
+        if existing_id:
+            return redirect(url_for("main.event_view_code", event_id=existing_id))
+
     event_type = request.args.get("type", "days")
     if event_type not in ("days", "week"):
         abort(400)
@@ -196,6 +207,11 @@ def event_code():
         days_of_week,
         (time_from, time_to)
     )
+
+    if creation_token:
+        tokens = session.get("event_tokens", {})
+        tokens[creation_token] = event_id
+        session["event_tokens"] = tokens
 
     return redirect(url_for("main.event_view_code", event_id=event_id))
 
