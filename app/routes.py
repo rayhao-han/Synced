@@ -7,6 +7,7 @@ import secrets
 from flask import render_template, redirect, url_for, request, abort, jsonify, session
 from flask_login import login_required, login_user, logout_user, current_user, fresh_login_required
 from sqlalchemy.orm import joinedload
+from sqlalchemy import text
 from datetime import date, time
 from urllib.parse import urlparse, urljoin as _urljoin
 import re
@@ -27,6 +28,13 @@ _DAYS_RE = re.compile(r'^[0-6](,[0-6])*$')
 @main.route("/")
 def index():
     return redirect(url_for("main.login_page"))
+
+
+@main.route("/ping")
+@limiter.exempt
+def ping():
+    db.session.execute(text("SELECT 1"))
+    return jsonify(ok=True)
 
 
 @main.route("/login", methods=["GET", "POST"])
