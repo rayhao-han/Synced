@@ -12,11 +12,5 @@
       "src": "/(.*)",
       "dest": "api/index.py"
     }
-  ],
-  "crons": [
-    {
-      "path": "/ping",
-      "schedule": "*/4 * * * *"
-    }
   ]
 }
