@@ -197,30 +197,26 @@ async function bjRefill() {
 
 // ── Betting ───────────────────────────────────────
 
-function placeBet(amount, fromCustom = false) {
-  if (bj_phase !== 'betting') return;
+function bjSetBet(amount) {
   bj_bet = amount;
-  document.getElementById('bj-current-bet').textContent = amount.toLocaleString();
-  document.getElementById('bj-deal-btn').disabled = (bj_chips < bj_bet || bj_bet <= 0);
-  if (!fromCustom) {
-    const inp = document.getElementById('bj-custom-input');
-    if (inp) inp.value = '';
-  }
-  document.querySelectorAll('.bj-bet-btns button').forEach(b => {
-    b.classList.toggle('active', !fromCustom && parseInt(b.textContent) === amount);
-  });
+  document.getElementById('bj-current-bet').textContent = bj_bet.toLocaleString();
+  document.getElementById('bj-deal-btn').disabled = bj_bet <= 0;
 }
 
-function handleCustomBet(input) {
-  const val = parseInt(input.value);
-  if (!isNaN(val) && val > 0) {
-    placeBet(val, true);
-  } else {
-    bj_bet = 0;
-    document.getElementById('bj-current-bet').textContent = '0';
-    document.getElementById('bj-deal-btn').disabled = true;
-    document.querySelectorAll('.bj-bet-btns button').forEach(b => b.classList.remove('active'));
-  }
+function addBet(amount) {
+  if (bj_phase !== 'betting') return;
+  if (bj_bet + amount > bj_chips) return;
+  bjSetBet(bj_bet + amount);
+}
+
+function bjMaxBet() {
+  if (bj_phase !== 'betting') return;
+  bjSetBet(bj_chips);
+}
+
+function bjClearBet() {
+  if (bj_phase !== 'betting') return;
+  bjSetBet(0);
 }
 
 // ── Deal ──────────────────────────────────────────
@@ -420,11 +416,7 @@ function bjNextRound() {
   bj_dealer = [];
   bj_active = 'main';
 
-  document.getElementById('bj-current-bet').textContent = '0';
-  document.getElementById('bj-deal-btn').disabled = true;
-  const inp = document.getElementById('bj-custom-input');
-  if (inp) inp.value = '';
-  document.querySelectorAll('.bj-bet-btns button').forEach(b => b.classList.remove('active'));
+  bjSetBet(0);
 
   bjShowResult(false);
   bjShowPhase('bet');

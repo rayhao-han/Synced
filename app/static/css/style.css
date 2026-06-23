@@ -2304,32 +2304,32 @@ body.heatmap-days-page {
   border-radius: var(--radius-sm);
 }
 
-.bj-custom-bet {
-  margin-top: 12px;
+.bj-bet-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
 }
 
-#bj-custom-input {
-  background: var(--card-bg);
+.bj-max-btn,
+.bj-clear-btn {
+  background: none;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--text-primary);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
   font-family: var(--font);
-  font-size: 14px;
-  padding: 8px 14px;
-  text-align: center;
-  width: 160px;
-  outline: none;
-  transition: border-color 0.15s;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 4px 12px;
+  text-transform: uppercase;
+  transition: border-color 0.15s, color 0.15s;
 }
 
-#bj-custom-input:focus {
-  border-color: var(--brown-mid);
-}
-
-#bj-custom-input::-webkit-inner-spin-button,
-#bj-custom-input::-webkit-outer-spin-button {
-  opacity: 0.6;
-}
+.bj-max-btn:hover  { border-color: var(--calender-dark-orange); color: var(--calender-dark-orange); }
+.bj-clear-btn:hover { border-color: #c0392b; color: #c0392b; }
 
 .bj-broke-panel {
   text-align: center;

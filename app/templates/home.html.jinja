@@ -101,16 +101,16 @@
                         <div id="bj-bet-controls">
                             <p class="bj-prompt">Place your bet</p>
                             <div class="bj-bet-btns">
-                                <button onclick="placeBet(10)">10</button>
-                                <button onclick="placeBet(25)">25</button>
-                                <button onclick="placeBet(50)">50</button>
-                                <button onclick="placeBet(100)">100</button>
+                                <button onclick="addBet(10)">10</button>
+                                <button onclick="addBet(25)">25</button>
+                                <button onclick="addBet(50)">50</button>
+                                <button onclick="addBet(100)">100</button>
                             </div>
-                            <div class="bj-custom-bet">
-                                <input type="number" id="bj-custom-input" min="1"
-                                       placeholder="Custom amount" oninput="handleCustomBet(this)" />
+                            <div class="bj-bet-meta">
+                                <button class="bj-max-btn" onclick="bjMaxBet()">Max</button>
+                                <p class="bj-bet-current">Bet: <strong id="bj-current-bet">0</strong></p>
+                                <button class="bj-clear-btn" onclick="bjClearBet()">Clear</button>
                             </div>
-                            <p class="bj-bet-current">Bet: <strong id="bj-current-bet">0</strong></p>
                             <button class="btn-primary" onclick="dealHand()" id="bj-deal-btn" disabled>Deal</button>
                         </div>
                         <!-- Broke state -->
