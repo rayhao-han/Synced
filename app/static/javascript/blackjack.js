@@ -428,6 +428,15 @@ function bjNextRound() {
 
 // ── Leaderboard ───────────────────────────────────
 
+function bjEscape(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 async function bjLoadLeaderboard() {
   try {
     const res  = await fetch('/blackjack/leaderboard');
@@ -452,7 +461,7 @@ async function bjLoadLeaderboard() {
     list.innerHTML = data.entries.map((e, i) => `
       <div class="bj-lb-row${e.you ? ' you' : ''}">
         <span class="bj-lb-rank">#${i + 1}</span>
-        <span class="bj-lb-name">${e.name}${e.you ? ' <span class="bj-lb-you">YOU</span>' : ''}</span>
+        <span class="bj-lb-name">${bjEscape(e.name)}${e.you ? ' <span class="bj-lb-you">YOU</span>' : ''}</span>
         <span class="bj-lb-chips">${e.chips.toLocaleString()}</span>
       </div>`).join('');
   } catch (_) {}
