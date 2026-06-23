@@ -395,6 +395,29 @@ def blackjack_save_chips():
     return jsonify(ok=True)
 
 
+@main.route("/blackjack/leaderboard", methods=["GET"])
+@login_required
+def blackjack_leaderboard():
+    users = (User.query
+             .filter_by(leaderboard_opt_in=True)
+             .order_by(User.chip_balance.desc())
+             .limit(20).all())
+    return jsonify(
+        entries=[{"name": u.first_name, "chips": u.chip_balance, "you": u.id == current_user.id}
+                 for u in users],
+        opted_in=current_user.leaderboard_opt_in
+    )
+
+
+@main.route("/blackjack/leaderboard/join", methods=["POST"])
+@login_required
+def blackjack_leaderboard_join():
+    data = request.get_json(silent=True) or {}
+    current_user.leaderboard_opt_in = bool(data.get("opt_in"))
+    db.session.commit()
+    return jsonify(ok=True)
+
+
 @main.route("/event/join", methods=["POST"])
 @login_required
 @limiter.limit("10 per 15 minutes")

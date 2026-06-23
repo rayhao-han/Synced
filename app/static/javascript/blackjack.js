@@ -17,6 +17,8 @@ let bj_dealer      = [];
 let bj_active      = 'main';
 let bj_initialised = false;
 let bj_broke_timer = null;
+let bj_lb_opted_in = false;
+let bj_lb_interval = null;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -182,6 +184,7 @@ async function bjSaveChips() {
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
       body:    JSON.stringify({ chips: bj_chips })
     });
+    bjLoadLeaderboard(); // instant leaderboard refresh after your own chips save
   } catch (_) {}
 }
 
@@ -423,6 +426,49 @@ function bjNextRound() {
   bjCheckBroke();
 }
 
+// ── Leaderboard ───────────────────────────────────
+
+async function bjLoadLeaderboard() {
+  try {
+    const res  = await fetch('/blackjack/leaderboard');
+    if (!res.ok) return;
+    const data = await res.json();
+    bj_lb_opted_in = data.opted_in;
+
+    const btn = document.getElementById('bj-lb-join-btn');
+    if (btn) {
+      btn.textContent = bj_lb_opted_in ? 'Leave' : 'Join';
+      btn.classList.toggle('bj-lb-joined', bj_lb_opted_in);
+    }
+
+    const list = document.getElementById('bj-lb-list');
+    if (!list) return;
+
+    if (!data.entries.length) {
+      list.innerHTML = '<p class="bj-lb-empty">No one\'s on the board yet — be the first!</p>';
+      return;
+    }
+
+    list.innerHTML = data.entries.map((e, i) => `
+      <div class="bj-lb-row${e.you ? ' you' : ''}">
+        <span class="bj-lb-rank">#${i + 1}</span>
+        <span class="bj-lb-name">${e.name}${e.you ? ' <span class="bj-lb-you">YOU</span>' : ''}</span>
+        <span class="bj-lb-chips">${e.chips.toLocaleString()}</span>
+      </div>`).join('');
+  } catch (_) {}
+}
+
+async function bjToggleLeaderboard() {
+  try {
+    await fetch('/blackjack/leaderboard/join', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+      body:    JSON.stringify({ opt_in: !bj_lb_opted_in })
+    });
+    bjLoadLeaderboard();
+  } catch (_) {}
+}
+
 // ── Tab open hook ─────────────────────────────────
 
 window.bjTabOpened = function () {
@@ -432,5 +478,7 @@ window.bjTabOpened = function () {
     bjShuffle(bj_deck);
     bjShowPhase('bet');
     bjLoadChips();
+    bjLoadLeaderboard();
+    bj_lb_interval = setInterval(bjLoadLeaderboard, 30_000);
   }
 };
