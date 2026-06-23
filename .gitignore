@@ -21,3 +21,6 @@ app.db
 .env.*
 *.env
 !.env.example
+
+# Claude Code — never commit
+.claude/
