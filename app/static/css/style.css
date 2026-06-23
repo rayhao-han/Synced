@@ -2303,3 +2303,47 @@ body.heatmap-days-page {
   border: 2px solid var(--calender-dark-orange);
   border-radius: var(--radius-sm);
 }
+
+.bj-custom-bet {
+  margin-top: 12px;
+}
+
+#bj-custom-input {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 14px;
+  padding: 8px 14px;
+  text-align: center;
+  width: 160px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+#bj-custom-input:focus {
+  border-color: var(--brown-mid);
+}
+
+#bj-custom-input::-webkit-inner-spin-button,
+#bj-custom-input::-webkit-outer-spin-button {
+  opacity: 0.6;
+}
+
+.bj-broke-panel {
+  text-align: center;
+  padding: 32px 16px;
+}
+
+.bj-broke-msg {
+  font-size: 16px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.bj-broke-msg strong {
+  color: var(--brown-dark);
+  font-variant-numeric: tabular-nums;
+}

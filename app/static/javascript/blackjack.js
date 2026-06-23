@@ -4,6 +4,9 @@ const BJ_SUITS  = ['♠','♥','♦','♣'];
 const BJ_RANKS  = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 const BJ_VALUES = { '2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':10,'Q':10,'K':10,'A':11 };
 
+const BJ_BROKE_KEY = 'bj_broke_since';
+const BJ_WAIT_MS   = 10 * 60 * 1000; // 10 minutes
+
 let bj_deck        = [];
 let bj_chips       = 0;
 let bj_bet         = 0;
@@ -13,6 +16,9 @@ let bj_split       = [];
 let bj_dealer      = [];
 let bj_active      = 'main';
 let bj_initialised = false;
+let bj_broke_timer = null;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ── Deck ─────────────────────────────────────────
 
@@ -32,10 +38,7 @@ function bjShuffle(d) {
 }
 
 function bjDraw() {
-  if (bj_deck.length < 15) {
-    bj_deck = bjBuildDeck();
-    bjShuffle(bj_deck);
-  }
+  if (bj_deck.length < 15) { bj_deck = bjBuildDeck(); bjShuffle(bj_deck); }
   return bj_deck.pop();
 }
 
@@ -94,15 +97,14 @@ function bjShowPhase(phase) {
   document.getElementById('bj-play-phase').classList.toggle('hidden', phase !== 'play');
 }
 
-// Toggle between action buttons (during play) and result area (after round)
 function bjShowResult(show) {
   document.getElementById('bj-actions').classList.toggle('hidden', show);
   document.getElementById('bj-in-round-result').classList.toggle('hidden', !show);
 }
 
 function bjUpdateActions() {
-  const hand     = bj_active === 'main' ? bj_player : bj_split;
-  const firstTwo = hand.length === 2;
+  const hand      = bj_active === 'main' ? bj_player : bj_split;
+  const firstTwo  = hand.length === 2;
   const canDouble = firstTwo && bj_chips >= bj_bet;
   const canSplit  = firstTwo
     && hand[0].rank === hand[1].rank
@@ -111,6 +113,53 @@ function bjUpdateActions() {
 
   document.getElementById('bj-double-btn').disabled = !canDouble;
   document.getElementById('bj-split-btn').classList.toggle('hidden', !canSplit);
+}
+
+// ── Broke logic ───────────────────────────────────
+
+function bjCheckBroke() {
+  const controlsEl = document.getElementById('bj-bet-controls');
+  const brokeEl    = document.getElementById('bj-bet-broke');
+
+  if (bj_chips >= 10) {
+    controlsEl.classList.remove('hidden');
+    brokeEl.classList.add('hidden');
+    clearInterval(bj_broke_timer);
+    bj_broke_timer = null;
+    return;
+  }
+
+  if (!localStorage.getItem(BJ_BROKE_KEY)) {
+    localStorage.setItem(BJ_BROKE_KEY, Date.now().toString());
+  }
+
+  controlsEl.classList.add('hidden');
+  brokeEl.classList.remove('hidden');
+  bjUpdateBrokeDisplay();
+
+  if (!bj_broke_timer) {
+    bj_broke_timer = setInterval(bjUpdateBrokeDisplay, 1000);
+  }
+}
+
+function bjUpdateBrokeDisplay() {
+  const since     = parseInt(localStorage.getItem(BJ_BROKE_KEY) || '0');
+  const remaining = BJ_WAIT_MS - (Date.now() - since);
+  const msgEl     = document.getElementById('bj-broke-msg');
+  const btnEl     = document.getElementById('bj-refill-btn');
+  if (!msgEl) return;
+
+  if (remaining <= 0) {
+    msgEl.textContent = "Okay, I'll let you have your chips back. Don't let it happen again.";
+    btnEl.classList.remove('hidden');
+    clearInterval(bj_broke_timer);
+    bj_broke_timer = null;
+  } else {
+    const mins = Math.floor(remaining / 60000);
+    const secs = Math.floor((remaining % 60000) / 1000);
+    msgEl.innerHTML = `You're broke. Go study. Come back in <strong>${mins}:${secs.toString().padStart(2, '0')}</strong>.`;
+    btnEl.classList.add('hidden');
+  }
 }
 
 // ── Chip persistence ──────────────────────────────
@@ -122,7 +171,7 @@ async function bjLoadChips() {
     const data = await res.json();
     bj_chips   = data.chips;
     bjRenderChips();
-    if (bj_chips < 10) bjShowRefill();
+    bjCheckBroke();
   } catch (_) {}
 }
 
@@ -136,27 +185,48 @@ async function bjSaveChips() {
   } catch (_) {}
 }
 
-function bjShowRefill() {
-  const el = document.getElementById('bj-refill-wrap');
-  if (el) el.classList.remove('hidden');
+async function bjRefill() {
+  const since = parseInt(localStorage.getItem(BJ_BROKE_KEY) || '0');
+  if (Date.now() - since < BJ_WAIT_MS) return;
+  bj_chips = 1000;
+  localStorage.removeItem(BJ_BROKE_KEY);
+  bjRenderChips();
+  await bjSaveChips();
+  bjCheckBroke();
 }
 
 // ── Betting ───────────────────────────────────────
 
-function placeBet(amount) {
+function placeBet(amount, fromCustom = false) {
   if (bj_phase !== 'betting') return;
   bj_bet = amount;
-  document.getElementById('bj-current-bet').textContent = amount;
-  document.getElementById('bj-deal-btn').disabled = (bj_chips < bj_bet || bj_bet === 0);
+  document.getElementById('bj-current-bet').textContent = amount.toLocaleString();
+  document.getElementById('bj-deal-btn').disabled = (bj_chips < bj_bet || bj_bet <= 0);
+  if (!fromCustom) {
+    const inp = document.getElementById('bj-custom-input');
+    if (inp) inp.value = '';
+  }
   document.querySelectorAll('.bj-bet-btns button').forEach(b => {
-    b.classList.toggle('active', parseInt(b.textContent) === amount);
+    b.classList.toggle('active', !fromCustom && parseInt(b.textContent) === amount);
   });
+}
+
+function handleCustomBet(input) {
+  const val = parseInt(input.value);
+  if (!isNaN(val) && val > 0) {
+    placeBet(val, true);
+  } else {
+    bj_bet = 0;
+    document.getElementById('bj-current-bet').textContent = '0';
+    document.getElementById('bj-deal-btn').disabled = true;
+    document.querySelectorAll('.bj-bet-btns button').forEach(b => b.classList.remove('active'));
+  }
 }
 
 // ── Deal ──────────────────────────────────────────
 
 function dealHand() {
-  if (bj_chips < bj_bet || bj_bet === 0) return;
+  if (bj_chips < bj_bet || bj_bet <= 0) return;
   bj_chips -= bj_bet;
   bjRenderChips();
 
@@ -165,7 +235,6 @@ function dealHand() {
   bj_split  = [];
   bj_active = 'main';
 
-  // Clear previous hands
   document.getElementById('bj-player-hand').innerHTML = '';
   document.getElementById('bj-dealer-hand').innerHTML = '';
   document.getElementById('bj-split-hand-wrap').classList.add('hidden');
@@ -173,7 +242,7 @@ function dealHand() {
   bjShowPhase('play');
   bjShowResult(false);
 
-  // Interleaved deal with staggered animation: P1 → D1 → P2 → D2(hidden)
+  // Interleaved deal: P1 → D1 → P2 → D2(face-down)
   bjAppendCard(bj_player[0], 'bj-player-hand', false, 0);
   bjAppendCard(bj_dealer[0], 'bj-dealer-hand', false, 180);
   bjAppendCard(bj_player[1], 'bj-player-hand', false, 360);
@@ -185,8 +254,7 @@ function dealHand() {
   bj_phase = 'playing';
   bjUpdateActions();
 
-  // Auto-stand after deal animations complete if player has blackjack
-  if (bjIsBlackjack(bj_player)) setTimeout(bjStand, 750);
+  if (bjIsBlackjack(bj_player)) setTimeout(bjStand, 800);
 }
 
 // ── Player actions ────────────────────────────────
@@ -204,21 +272,15 @@ function bjHit() {
   bjUpdateActions();
 
   if (bjValue(hand) > 21) {
-    if (bj_active === 'main' && bj_split.length > 0) {
-      bjSwitchToSplit();
-    } else {
-      dealerPlay();
-    }
+    if (bj_active === 'main' && bj_split.length > 0) bjSwitchToSplit();
+    else dealerPlay();
   }
 }
 
 function bjStand() {
   if (bj_phase !== 'playing') return;
-  if (bj_active === 'main' && bj_split.length > 0) {
-    bjSwitchToSplit();
-  } else {
-    dealerPlay();
-  }
+  if (bj_active === 'main' && bj_split.length > 0) bjSwitchToSplit();
+  else dealerPlay();
 }
 
 function bjDouble() {
@@ -237,11 +299,8 @@ function bjDouble() {
   bjAppendCard(card, handEl);
   bjRenderTotal(totalEl, hand);
 
-  if (bj_active === 'main' && bj_split.length > 0) {
-    bjSwitchToSplit();
-  } else {
-    dealerPlay();
-  }
+  if (bj_active === 'main' && bj_split.length > 0) bjSwitchToSplit();
+  else dealerPlay();
 }
 
 function bjSplit() {
@@ -268,26 +327,30 @@ function bjSwitchToSplit() {
   bjUpdateActions();
 }
 
-// ── Dealer ────────────────────────────────────────
+// ── Dealer (async, one card at a time) ───────────
 
-function dealerPlay() {
+async function dealerPlay() {
   bj_phase = 'dealer';
 
-  // Flip the face-down card
+  // Pause before revealing hole card — builds suspense
+  await sleep(500);
+
   const faceDownEl = document.querySelector('#bj-dealer-hand .bj-card.face-down');
   if (faceDownEl) {
     faceDownEl.outerHTML = bjCardHtml(bj_dealer[1], false, 0);
   }
   bjRenderTotal('bj-dealer-total', bj_dealer, false);
 
-  // Draw to 17
+  // Draw to 17, one card per second
   while (bjValue(bj_dealer) < 17) {
+    await sleep(1000);
     const card = bjDraw();
     bj_dealer.push(card);
     bjAppendCard(card, 'bj-dealer-hand');
     bjRenderTotal('bj-dealer-total', bj_dealer, false);
   }
 
+  await sleep(500);
   resolveRound();
 }
 
@@ -298,7 +361,7 @@ function resolveHand(hand, initialBet) {
   const pv    = bjValue(hand);
   const bust  = pv > 21;
   const dbust = dv > 21;
-  const bj    = bjIsBlackjack(hand) && bj_split.length === 0; // BJ only on unsplit hand
+  const bj    = bjIsBlackjack(hand) && bj_split.length === 0;
 
   if (bust)             return { result: 'lose', payout: 0 };
   if (bj && !dbust)     return { result: 'win',  payout: initialBet * 2.5 }; // 3:2
@@ -318,7 +381,7 @@ function resolveRound() {
   bjSaveChips();
 
   bj_phase = 'result';
-  bjShowResult(true); // hide actions, show result below the table
+  bjShowResult(true);
 
   const el = document.getElementById('bj-result-msg');
   el.className = 'bj-result-msg';
@@ -331,10 +394,9 @@ function resolveRound() {
   } else {
     const pv = bjValue(bj_player);
     const dv = bjValue(bj_dealer);
-    const bj = bjIsBlackjack(bj_player);
     if (main.result === 'win') {
       el.classList.add('win');
-      el.textContent = bj
+      el.textContent = bjIsBlackjack(bj_player)
         ? `Blackjack!  +${Math.round(perHandBet * 1.5)} chips`
         : `You win!  +${perHandBet} chips`;
     } else if (main.result === 'push') {
@@ -346,17 +408,6 @@ function resolveRound() {
         : `Dealer wins  (${dv} vs ${pv})`;
     }
   }
-
-  if (bj_chips < 10) bjShowRefill();
-}
-
-// ── Refill ────────────────────────────────────────
-
-async function bjRefill() {
-  bj_chips = 1000;
-  bjRenderChips();
-  await bjSaveChips();
-  document.getElementById('bj-refill-wrap').classList.add('hidden');
 }
 
 // ── Next round ────────────────────────────────────
@@ -371,11 +422,13 @@ function bjNextRound() {
 
   document.getElementById('bj-current-bet').textContent = '0';
   document.getElementById('bj-deal-btn').disabled = true;
-  document.getElementById('bj-refill-wrap').classList.add('hidden');
+  const inp = document.getElementById('bj-custom-input');
+  if (inp) inp.value = '';
   document.querySelectorAll('.bj-bet-btns button').forEach(b => b.classList.remove('active'));
 
-  bjShowResult(false); // restore actions visible, result hidden
-  bjShowPhase('bet');  // switch back to betting UI
+  bjShowResult(false);
+  bjShowPhase('bet');
+  bjCheckBroke();
 }
 
 // ── Tab open hook ─────────────────────────────────

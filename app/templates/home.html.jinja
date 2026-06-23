@@ -97,15 +97,27 @@
 
                     <!-- Betting phase -->
                     <div id="bj-bet-phase">
-                        <p class="bj-prompt">Place your bet</p>
-                        <div class="bj-bet-btns">
-                            <button onclick="placeBet(10)">10</button>
-                            <button onclick="placeBet(25)">25</button>
-                            <button onclick="placeBet(50)">50</button>
-                            <button onclick="placeBet(100)">100</button>
+                        <!-- Normal betting controls -->
+                        <div id="bj-bet-controls">
+                            <p class="bj-prompt">Place your bet</p>
+                            <div class="bj-bet-btns">
+                                <button onclick="placeBet(10)">10</button>
+                                <button onclick="placeBet(25)">25</button>
+                                <button onclick="placeBet(50)">50</button>
+                                <button onclick="placeBet(100)">100</button>
+                            </div>
+                            <div class="bj-custom-bet">
+                                <input type="number" id="bj-custom-input" min="1"
+                                       placeholder="Custom amount" oninput="handleCustomBet(this)" />
+                            </div>
+                            <p class="bj-bet-current">Bet: <strong id="bj-current-bet">0</strong></p>
+                            <button class="btn-primary" onclick="dealHand()" id="bj-deal-btn" disabled>Deal</button>
                         </div>
-                        <p class="bj-bet-current">Bet: <strong id="bj-current-bet">0</strong></p>
-                        <button class="btn-primary" onclick="dealHand()" id="bj-deal-btn" disabled>Deal</button>
+                        <!-- Broke state -->
+                        <div id="bj-bet-broke" class="hidden bj-broke-panel">
+                            <p id="bj-broke-msg" class="bj-broke-msg"></p>
+                            <button id="bj-refill-btn" class="btn-primary hidden" onclick="bjRefill()">Get 1,000 free chips</button>
+                        </div>
                     </div>
 
                     <!-- Play phase -->
@@ -141,9 +153,6 @@
                         <div id="bj-in-round-result" class="hidden bj-in-round-result">
                             <p class="bj-result-msg" id="bj-result-msg"></p>
                             <button class="btn-primary" onclick="bjNextRound()">Play Again</button>
-                            <div id="bj-refill-wrap" class="bj-refill hidden">
-                                <p>You're out of chips! <button onclick="bjRefill()">Get 1000 free chips</button></p>
-                            </div>
                         </div>
                     </div>
 
