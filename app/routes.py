@@ -377,6 +377,24 @@ def save_availability(event_id):
     return jsonify(ok=True)
 
 
+@main.route("/blackjack/chips", methods=["GET"])
+@login_required
+def blackjack_chips():
+    return jsonify(chips=current_user.chip_balance)
+
+
+@main.route("/blackjack/chips", methods=["POST"])
+@login_required
+def blackjack_save_chips():
+    data  = request.get_json(silent=True) or {}
+    chips = data.get("chips")
+    if not isinstance(chips, int) or chips < 0 or chips > 1_000_000:
+        abort(400)
+    current_user.chip_balance = chips
+    db.session.commit()
+    return jsonify(ok=True)
+
+
 @main.route("/event/join", methods=["POST"])
 @login_required
 @limiter.limit("10 per 15 minutes")

@@ -11,6 +11,7 @@
             <button class="nav-tab active" onclick="switchTab(this, 'tab-events')">My Events</button>
             <button class="nav-tab" onclick="switchTab(this, 'tab-calendar')">My Calendar</button>
             <button class="nav-tab" onclick="switchTab(this, 'tab-join')">Join Event</button>
+            <button class="nav-tab" onclick="switchTab(this, 'tab-blackjack')">Blackjack</button>
         </div>
 
         <!-- CONTENT -->
@@ -84,6 +85,69 @@
                 </div>
             </div>
 
+            <!-- BLACKJACK TAB -->
+            <div id="tab-blackjack" class="tab-content">
+                <div class="bj-wrap">
+
+                    <!-- Chip counter -->
+                    <div class="bj-chips-bar">
+                        <span class="bj-chips-label">Chips</span>
+                        <span class="bj-chips-value" id="bj-chips">—</span>
+                    </div>
+
+                    <!-- Betting phase -->
+                    <div id="bj-bet-phase">
+                        <p class="bj-prompt">Place your bet</p>
+                        <div class="bj-bet-btns">
+                            <button onclick="placeBet(10)">10</button>
+                            <button onclick="placeBet(25)">25</button>
+                            <button onclick="placeBet(50)">50</button>
+                            <button onclick="placeBet(100)">100</button>
+                        </div>
+                        <p class="bj-bet-current">Bet: <strong id="bj-current-bet">0</strong></p>
+                        <button class="btn-primary" onclick="dealHand()" id="bj-deal-btn" disabled>Deal</button>
+                    </div>
+
+                    <!-- Play phase -->
+                    <div id="bj-play-phase" class="hidden">
+                        <div class="bj-table">
+                            <div class="bj-dealer-area">
+                                <p class="bj-area-label">Dealer <span id="bj-dealer-total" class="bj-total"></span></p>
+                                <div id="bj-dealer-hand" class="bj-hand"></div>
+                            </div>
+                            <div class="bj-player-area">
+                                <div id="bj-hand-1-wrap">
+                                    <p class="bj-area-label">You <span id="bj-hand-total" class="bj-total"></span></p>
+                                    <div id="bj-player-hand" class="bj-hand"></div>
+                                </div>
+                                <div id="bj-split-hand-wrap" class="hidden bj-split-hand-wrap">
+                                    <p class="bj-area-label" style="margin-top:10px">Split hand <span id="bj-split-total" class="bj-total"></span></p>
+                                    <div id="bj-split-hand" class="bj-hand"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bj-action-btns" id="bj-actions">
+                            <button onclick="bjHit()">Hit</button>
+                            <button onclick="bjStand()">Stand</button>
+                            <button onclick="bjDouble()" id="bj-double-btn">Double</button>
+                            <button onclick="bjSplit()" id="bj-split-btn" class="hidden">Split</button>
+                        </div>
+                    </div>
+
+                    <!-- Result phase -->
+                    <div id="bj-result-phase" class="hidden">
+                        <p class="bj-result-msg" id="bj-result-msg"></p>
+                        <div style="text-align:center">
+                            <button class="btn-primary" onclick="bjNextRound()">Play Again</button>
+                        </div>
+                        <div id="bj-refill-wrap" class="bj-refill hidden">
+                            <p>You're out of chips! <button onclick="bjRefill()">Get 1000 free chips</button></p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
         </div>
 
         <!-- BOTTOM ACTIONS -->
@@ -95,5 +159,7 @@
 {% endblock %}
 
 {% block scripts %}
+    <script>const CSRF_TOKEN = {{ csrf_token() | tojson }};</script>
     <script src="{{ url_for('static', filename='javascript/home.js') }}"></script>
+    <script src="{{ url_for('static', filename='javascript/blackjack.js') }}"></script>
 {% endblock %}

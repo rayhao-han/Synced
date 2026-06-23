@@ -3,7 +3,11 @@ function switchTab(btn, tabId) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     btn.classList.add('active');
     const tab = document.getElementById(tabId);
-    if (tab) tab.classList.add('active');
+    if (tab) {
+        void tab.offsetWidth; // force reflow so CSS animation re-triggers on revisit
+        tab.classList.add('active');
+    }
+    if (tabId === 'tab-blackjack') window.bjTabOpened?.();
 }
 
 const DAYS   = ['Su','Mo','Tu','We','Th','Fr','Sa'];
