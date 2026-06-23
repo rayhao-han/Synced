@@ -5,6 +5,9 @@ Always edit files in `/Users/rayhao/code/Synced/`. Never edit files inside any w
 
 Never stage or commit changes unless explicitly asked.
 
+## Git Hygiene
+`.claude/` is in `.gitignore` and must never be committed. If `.claude/` appears staged before a commit, flag it and remove it with `git rm -r --cached .claude/` before proceeding.
+
 ## Running Locally
 ```bash
 FLASK_APP=app:create_app flask run --debug
@@ -38,10 +41,23 @@ flask db stamp <initial-revision-id>
 flask db upgrade
 ```
 
-## Known Issues
-- **Flask-Limiter has no storage backend**: The limiter uses in-memory storage, which doesn't work correctly across Vercel serverless instances. On Vercel, all users may share the same rate-limit bucket if they hit the same instance. Fix: configure a Redis `storage_uri` in `DeploymentConfig`. Tracked as a future improvement.
+## Vercel Platform Limits (Hobby Plan)
+- **Cron jobs**: Hobby plan only supports **once-per-day** crons. Any cron expression that runs more frequently (e.g. `*/4 * * * *`) will **fail deployment**. Never add sub-daily crons to `vercel.json` on Hobby.
+- **Keep-alive alternative**: Use UptimeRobot (free) to ping `/ping` every 5 minutes instead of Vercel crons.
+- **Vercel region**: `vercel.json` has `"regions": ["syd1"]` to co-locate with Neon's `ap-southeast-2` region. Don't remove this.
 
-- **`heatmap.css` is missing**: Both `heatmap_times.html.jinja` and `heatmap_days.html.jinja` link `css/heatmap.css`, but this file does not exist — only `style.css` does. The browser silently ignores the 404. All heatmap styles currently live in `style.css`. Fix: either create `heatmap.css` or remove the link tags from both templates.
+## Performance Notes
+Main latency sources on the current Vercel + Neon setup:
+1. **Neon auto-suspend** (free tier): DB suspends after 5 min idle, adds 3–5s to first request. Mitigated by UptimeRobot pinging `/ping` every 5 min.
+2. **Vercel cold starts**: Python + Flask is a heavy import chain for serverless. Kept warm by the same keep-alive ping.
+3. **NullPool**: Required for serverless — creates a fresh TCP connection per request. Already using Neon's pooler endpoint (hostname contains `-pooler`).
+
+The `/ping` route (`routes.py`) does a `SELECT 1` against Neon and returns `{"ok": true}`. It is rate-limit exempt. Do not remove it.
+
+If performance is still unacceptable, the real fix is migrating to **Railway** (persistent server + built-in PostgreSQL, no cold starts, no NullPool needed).
+
+## Known Issues
+- **Flask-Limiter has no storage backend**: Uses in-memory storage — doesn't work across Vercel serverless instances. All users on the same instance share one rate-limit bucket. Fix: configure a Redis `storage_uri` in `DeploymentConfig`. Future improvement.
 
 ## Stack Reference
 - **Flask** with Blueprint pattern (`app/blueprints.py`, `main` blueprint)

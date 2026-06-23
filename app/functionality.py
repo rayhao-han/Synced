@@ -2,7 +2,6 @@ from app import db
 from app.models import User, Event, EventMember
 import secrets
 import string
-from datetime import date, time
 
 def add_user(username, email, first_name, last_name, password):
     """Adds a user with the following info into the database"""

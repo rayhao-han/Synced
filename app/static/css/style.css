@@ -553,6 +553,13 @@ body.home-page {
   word-break: break-word;
 }
 
+.no-events {
+  font-size: 0.9rem;
+  color: #a07040;
+  text-align: center;
+  padding: 24px 0;
+}
+
 .mini-calendar {
   background: #fdf6e8;
   border-radius: 16px;
@@ -1632,7 +1639,9 @@ body.heatmap-days-page {
 .content {
   display: flex;
   justify-content: center;
+  align-items: flex-start;
   padding: 24px 40px 40px;
+  gap: 16px;
 }
 
 .calendar-card {
@@ -1842,17 +1851,9 @@ body.heatmap-days-page {
   color: white;
 }
 
-.heat-0 {
-  background: var(--heat-0);
-}
-
 /* ─────────────────────────────────────────
    SIDE PANELS  (both pages)
 ───────────────────────────────────────── */
-.content {
-  align-items: flex-start;
-  gap: 16px;
-}
 
 .side-panels {
   display: flex;

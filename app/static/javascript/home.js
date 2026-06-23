@@ -18,7 +18,7 @@ function buildCalendar() {
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
     const isCurrentMonth = calYear === now.getFullYear() && calMonth === now.getMonth();
 
-    let html = DAYS.map(d => `<div class="cal-dow">${d}</div>`).join('');
+    let html = DAYS.map(d => `<div class="cal-day-header">${d}</div>`).join('');
     for (let i = 0; i < firstDay; i++) html += `<div class="cal-day empty"></div>`;
     for (let d = 1; d <= daysInMonth; d++) {
         const isToday = isCurrentMonth && d === now.getDate();

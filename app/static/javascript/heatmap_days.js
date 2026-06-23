@@ -241,22 +241,6 @@ function clearPanel() {
   document.getElementById('hover-panel').classList.remove('visible');
 }
 
-// Generate a random 6-char share code once and set it immediately
-const SHARE_CODE = Math.random().toString(36).slice(2, 8).toUpperCase();
-
-function initShareCode() {
-  const el = document.getElementById('share-code');
-  if (el) el.textContent = SHARE_CODE;
-}
-
-function copyCode() {
-  navigator.clipboard.writeText(SHARE_CODE).then(() => {
-    const btn = document.querySelector('.copy-btn');
-    btn.textContent = 'copied!';
-    setTimeout(() => { btn.textContent = 'copy'; }, 1500);
-  });
-}
-
 function updatePopular() {
   const valueEl = document.getElementById('popular-value');
   const countEl = document.getElementById('popular-count');
@@ -313,5 +297,4 @@ document.addEventListener('DOMContentLoaded', () => {
     render();
     updatePopular();
   }
-  initShareCode();
 });

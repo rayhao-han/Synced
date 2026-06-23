@@ -1,8 +1,8 @@
-from app import db, limiter, bcrypt
+from app import db, limiter
 from app.blueprints import main
 from app.models import User, Event, EventMember, Availability
 from app.forms import LoginForm, RegisterForm, ProfileForm
-from app.functionality import add_user, generate_event_code, add_event
+from app.functionality import add_user, add_event
 import secrets
 from flask import render_template, redirect, url_for, request, abort, jsonify, session
 from flask_login import login_required, login_user, logout_user, current_user, fresh_login_required
