@@ -4,11 +4,11 @@ from app.models import User, Event, EventMember, Availability
 from app.forms import LoginForm, RegisterForm, ProfileForm
 from app.functionality import add_user, add_event
 import secrets
-from flask import render_template, redirect, url_for, request, abort, jsonify, session
+from flask import render_template, redirect, url_for, request, abort, jsonify, session, current_app
 from flask_login import login_required, login_user, logout_user, current_user, fresh_login_required
 from sqlalchemy.orm import joinedload
-from sqlalchemy import text
-from datetime import date, time
+from sqlalchemy import text, func
+from datetime import date, time, datetime, timezone, timedelta
 from urllib.parse import urlparse, urljoin as _urljoin
 import re
 
@@ -101,9 +101,21 @@ def home_page():
         .all()
     )
     events = [m.event for m in memberships]
+
+    event_ids = [e.id for e in events]
+    member_counts = {}
+    if event_ids:
+        rows = (
+            db.session.query(EventMember.event_id, func.count(EventMember.id).label("cnt"))
+            .filter(EventMember.event_id.in_(event_ids))
+            .group_by(EventMember.event_id)
+            .all()
+        )
+        member_counts = {row.event_id: row.cnt for row in rows}
+
     join_error = request.args.get("join_error")
     create_event_url = url_for("main.create_event")
-    return render_template("home.html.jinja", events=events, join_error=join_error, create_event_url=create_event_url)
+    return render_template("home.html.jinja", events=events, member_counts=member_counts, join_error=join_error, create_event_url=create_event_url)
 
 
 @main.route("/profile", methods=["GET", "POST"])
@@ -373,6 +385,11 @@ def save_availability(event_id):
     Availability.query.filter_by(event_id=event_id, user_id=current_user.id).delete()
     for key in slot_keys:
         db.session.add(Availability(event_id=event_id, user_id=current_user.id, slot_key=key))
+
+    event_obj = db.session.get(Event, event_id)
+    if event_obj:
+        event_obj.last_activity_at = datetime.now(timezone.utc)
+
     db.session.commit()
     return jsonify(ok=True)
 
@@ -437,3 +454,23 @@ def join_event():
         db.session.commit()
 
     return redirect(url_for("main.event_heatmap", event_id=event.id))
+
+
+@main.route("/admin/cleanup")
+@limiter.exempt
+def admin_cleanup():
+    token = request.args.get("token", "")
+    if not token or token != current_app.config.get("CLEANUP_TOKEN", ""):
+        abort(403)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=60)
+    stale = Event.query.filter(
+        db.or_(
+            Event.last_activity_at < cutoff,
+            db.and_(Event.last_activity_at.is_(None), Event.created_at < cutoff)
+        )
+    ).all()
+    count = len(stale)
+    for event in stale:
+        db.session.delete(event)
+    db.session.commit()
+    return jsonify(deleted=count)

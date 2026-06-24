@@ -1,6 +1,7 @@
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField
-from wtforms.validators import DataRequired, Email, Length, EqualTo, Optional
+from wtforms.validators import DataRequired, Email, Length, EqualTo, Optional, ValidationError
+import re
 
 
 class LoginForm(FlaskForm):
@@ -17,6 +18,13 @@ class RegisterForm(FlaskForm):
     password         = PasswordField("Password",       validators=[DataRequired(), Length(min=6)])
     confirm_password = PasswordField("Confirm",        validators=[DataRequired(), EqualTo("password", message="Passwords must match.")])
     submit           = SubmitField("Register")
+
+    def validate_password(self, field):
+        pw = field.data or ""
+        if not re.search(r'[A-Z]', pw):
+            raise ValidationError("Password must contain at least one capital letter.")
+        if not re.search(r'[^A-Za-z0-9]', pw):
+            raise ValidationError("Password must contain at least one special character.")
 
 
 class ProfileForm(FlaskForm):

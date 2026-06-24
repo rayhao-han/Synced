@@ -45,7 +45,8 @@ class Event(db.Model):
     time_from    = db.Column(db.Time, nullable=True)
     time_to      = db.Column(db.Time, nullable=True)
 
-    created_at   = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at        = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    last_activity_at  = db.Column(db.DateTime(timezone=True), nullable=True)
 
     # who made this event
     organizer      = db.relationship('User', backref='owned_events')

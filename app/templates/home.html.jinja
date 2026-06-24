@@ -28,7 +28,7 @@
                             <a href="/event/{{ event.id }}/heatmap" class="event-card-link">
                                 <div class="event-card-name">{{ event.name }}</div>
                                 <div class="event-card-sub">
-                                    {{ event.event_type }} · {{ event.members|length }} respondents · Waiting...
+                                    {{ event.event_type }} · {{ member_counts.get(event.id, 0) }} respondents · Waiting...
                                 </div>
                             </a>
 
