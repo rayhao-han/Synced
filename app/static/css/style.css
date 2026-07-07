@@ -39,6 +39,11 @@
   --heat-3: #e09020;
   --heat-4: #c06010;
   --heat-5: #9a3a00;
+  /* Semantic aliases — several rules reference these; they were previously
+     undefined and silently fell back to browser defaults */
+  --text-primary: var(--brown-dark);
+  --text-secondary: var(--brown-mid);
+  --border: var(--card-dark);
   --font: "Courier Prime", "Courier New", Courier, monospace;
   --radius: 12px;
   --radius-sm: 8px;

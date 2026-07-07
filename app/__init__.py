@@ -13,6 +13,9 @@ bcrypt = Bcrypt()
 csrf = CSRFProtect()  # makes csrf_token() available in all templates
 login_manager = LoginManager()
 login_manager.login_view = "main.login_page"
+# where @fresh_login_required sends users whose session was restored from the
+# remember cookie — they re-enter their password before destructive actions
+login_manager.refresh_view = "main.login_page"
 limiter = Limiter(key_func=get_remote_address, default_limits=[])
 migrate = Migrate()
 

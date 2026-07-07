@@ -30,23 +30,28 @@ Timeline: bursty sessions over ~2 weeks. Budget: $0 hosting until income exists.
 
 Mostly invisible, but four later features depend on it.
 
-- [ ] **Fix logins**: `login_user(user)` is missing `remember=True`
-      (routes.py login + register) → session dies when browser/tab closes,
-      especially on mobile. Add remember cookie (~30 days) +
-      `REMEMBER_COOKIE_*` config. Audit redirect/`next` handling on mobile.
-- [ ] **Split `routes.py` (543 lines) into blueprints**: `auth`, `events`,
-      `availability`, `blackjack` (+ `groups`, `notifications` in later
-      phases). No behavior changes.
-- [ ] **CSS design tokens**: extract colors/spacing/radii from the 2,500-line
-      `style.css` into CSS custom properties on `:root`; split the file by
-      area. Prerequisite for dark mode and unlockable themes.
-- [ ] **Unify the heatmap engines**: merge `heatmap_times.js` (343 lines) and
-      `heatmap_days.js` (299 lines) into one module (grid render, selection,
-      fetch/save, polling) configured per mode. Prerequisite for fit-to-screen,
-      mobile drag, granularity, and day→time zoom.
-- [ ] **SEO/growth basics**: per-page titles + meta descriptions, OpenGraph
-      tags (share links unfurl nicely in WhatsApp — key acquisition channel),
-      robots.txt, sitemap.xml, landing page copy pass.
+- [x] **Fix logins**: added `remember=True` to `login_user` (login + register)
+      with a 30-day remember cookie (`REMEMBER_COOKIE_*` config, secure in
+      prod) and `login_manager.refresh_view` so `@fresh_login_required`
+      re-prompts instead of 401ing on remembered sessions.
+- [x] **Split `routes.py` (543 lines)**: now `app/routes/` package —
+      `auth`, `events`, `availability`, `blackjack`, `misc`, `helpers` — all
+      still on the single `main` blueprint so no `url_for`/template changes.
+- [x] **CSS variables**: defined the previously-missing `--text-primary`,
+      `--text-secondary`, `--border` semantic tokens (blackjack styles
+      referenced them undefined). Full colour normalisation of raw hexes
+      deferred to Phase 6 when the theme palettes are actually designed —
+      avoids churning 2,500 lines twice.
+- [x] **Unify the heatmap engines**: shared `heatmap_core.js` (state, heat
+      colours, availability API, hover panel, invite redirect) + slim mode
+      modules. One merged `heatmap.html.jinja` template replaces the two
+      near-identical ones. Heat colours now read from the `--heat-*` CSS
+      variables (theme-ready). Also fixed an XSS: member names were injected
+      into the hover panel via unescaped innerHTML. Removed dead `setMode()`.
+- [x] **SEO basics**: meta description + OpenGraph/Twitter tags in base
+      template (WhatsApp link unfurls), theme-color, `/robots.txt`,
+      `/sitemap.xml`. Landing-page copy moved to Phase 1 where `/` becomes a
+      real public page (today it hard-redirects to /login even when signed in).
 
 ## Phase 1 — Frictionless joining (biggest growth lever)
 

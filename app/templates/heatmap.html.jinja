@@ -1,8 +1,6 @@
 {% extends "base.html.jinja" %}
-{% block title %}Heatmap – Times{% endblock %}
-{% block body_class %}heatmap-times-page{% endblock %}
-
-{% block extra_head %}{% endblock %}
+{% block title %}{{ 'Heatmap – Times' if mode == 'times' else 'Heatmap – Days' }}{% endblock %}
+{% block body_class %}{{ 'heatmap-times-page' if mode == 'times' else 'heatmap-days-page' }}{% endblock %}
 
 {% block body %}
   <div class="header">
@@ -32,7 +30,11 @@
         <button id="btn-my-picks" class="my-picks-btn" onclick="toggleMyPicks()">My picks</button>
         <button class="clear-all-btn" onclick="clearAll()">Clear all</button>
       </div>
-      <div id="grid" class="time-grid"></div>
+      {% if mode == 'times' %}
+        <div id="grid" class="time-grid"></div>
+      {% else %}
+        <div id="calendar"></div>
+      {% endif %}
     </div>
     <aside class="side-panels">
       <div class="side-panel">
@@ -74,35 +76,21 @@
 
 {% block scripts %}
   <script>
-    const EVENT_NAME      = {{ event.name     | tojson }};
-    const EVENT_DAYS      = {{ event.days     | tojson }};
-    const EVENT_TIME_FROM = {{ event.time_from | tojson }};
-    const EVENT_TIME_TO   = {{ event.time_to   | tojson }};
+    const EVENT_NAME      = {{ event.name | tojson }};
     const EVENT_LOCATION  = {{ (event.location or '') | tojson }};
     const EVENT_DETAILS   = {{ (event.details  or '') | tojson }};
     const EVENT_ID        = {{ event_id | tojson if event_id is defined and event_id != None else 'null' }};
     const CSRF_TOKEN      = {{ csrf_token() | tojson }};
     const CREATION_TOKEN  = {{ (creation_token if creation_token is defined else '') | tojson }};
-
-    function goToInvite() {
-      const btn = document.getElementById('go-to-code');
-      btn.disabled = true;
-      btn.textContent = 'Creating…';
-      if (window.showPageLoader) window.showPageLoader();
-      // persist selections so they survive the redirect to the new event page
-      sessionStorage.setItem('pending_slots', JSON.stringify(Object.keys(myData)));
-      const params = new URLSearchParams({
-        name:           EVENT_NAME,
-        type:           'week',
-        days:           EVENT_DAYS,
-        timeFrom:       EVENT_TIME_FROM,
-        timeTo:         EVENT_TIME_TO,
-        location:       EVENT_LOCATION,
-        details:        EVENT_DETAILS,
-        creation_token: CREATION_TOKEN
-      });
-      window.location.href = '/event/code?' + params.toString();
-    }
+    {% if mode == 'times' %}
+    const EVENT_DAYS      = {{ event.days      | tojson }};
+    const EVENT_TIME_FROM = {{ event.time_from | tojson }};
+    const EVENT_TIME_TO   = {{ event.time_to   | tojson }};
+    {% else %}
+    const EVENT_DATE_FROM = {{ event.from | tojson }};
+    const EVENT_DATE_TO   = {{ event.to   | tojson }};
+    {% endif %}
   </script>
-  <script src="{{ url_for('static', filename='javascript/heatmap_times.js') }}"></script>
+  <script src="{{ url_for('static', filename='javascript/heatmap_core.js') }}"></script>
+  <script src="{{ url_for('static', filename='javascript/heatmap_' + ('times' if mode == 'times' else 'days') + '.js') }}"></script>
 {% endblock %}

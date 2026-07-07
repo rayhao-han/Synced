@@ -1,0 +1,145 @@
+/* Shared heatmap engine — state, heat colours, availability API calls,
+   hover panel, and the create-flow invite redirect.
+   Loaded before the mode script (heatmap_times.js / heatmap_days.js),
+   which must define: render(), updatePopular(), keyLabel(key), inviteParams(). */
+
+const groupData  = {};
+const myData     = {};
+const peopleData = {}; // key -> string[]
+
+let participantCount  = 0;
+let userIsParticipant = false;
+let myView            = false;
+
+// Heat colours come from the --heat-* CSS variables so future colour themes
+// restyle the grid without touching JS. Falls back to the default palette.
+const HEAT_STOPS = (() => {
+  const styles   = getComputedStyle(document.documentElement);
+  const fallback = [
+    [250, 240, 220], // 0 people
+    [245, 216, 138],
+    [240, 188,  69],
+    [224, 144,  32],
+    [192,  96,  16],
+    [154,  58,   0], // all people
+  ];
+  const stops = [];
+  for (let i = 0; i < 6; i++) {
+    const m = /^#([0-9a-f]{6})$/i.exec(styles.getPropertyValue(`--heat-${i}`).trim());
+    if (!m) return fallback;
+    const n = parseInt(m[1], 16);
+    stops.push([(n >> 16) & 255, (n >> 8) & 255, n & 255]);
+  }
+  return stops;
+})();
+
+function heatCss(i) {
+  const [r, g, b] = HEAT_STOPS[i];
+  return `rgb(${r},${g},${b})`;
+}
+
+function heatColor(count, total) {
+  if (!count || !total) return heatCss(0);
+  const t    = (count / (total + 4)) * (HEAT_STOPS.length - 1);
+  const lo   = Math.floor(t);
+  const hi   = Math.min(lo + 1, HEAT_STOPS.length - 1);
+  const frac = t - lo;
+  const [r1, g1, b1] = HEAT_STOPS[lo];
+  const [r2, g2, b2] = HEAT_STOPS[hi];
+  return `rgb(${Math.round(r1+(r2-r1)*frac)},${Math.round(g1+(g2-g1)*frac)},${Math.round(b1+(b2-b1)*frac)})`;
+}
+
+// background for a cell in either view mode
+function cellBackground(key) {
+  return myView
+    ? (myData[key] ? heatCss(2) : heatCss(0))
+    : heatColor(groupData[key] || 0, participantCount);
+}
+
+async function loadAvailability() {
+  if (!EVENT_ID) return;
+  const res  = await fetch(`/event/${EVENT_ID}/availability`);
+  const data = await res.json();
+  participantCount  = data.participant_count || 0;
+  userIsParticipant = data.my_slots.length > 0;
+  if (!userIsParticipant) {
+    participantCount++;   // pre-count this user so first click doesn't rescale all colours
+    userIsParticipant = true;
+  }
+  for (const key of data.my_slots)                        myData[key]    = true;
+  for (const [k, v] of Object.entries(data.group_data))  groupData[k]   = v;
+  for (const [k, v] of Object.entries(data.people_data)) peopleData[k]  = v;
+
+  // apply slots selected during create-flow (saved before redirect, before event had an ID)
+  const pending = sessionStorage.getItem('pending_slots');
+  if (pending) {
+    sessionStorage.removeItem('pending_slots');
+    const slots = JSON.parse(pending);
+    for (const k of slots) {
+      if (!myData[k]) {
+        myData[k]     = true;
+        groupData[k]  = (groupData[k] || 0) + 1;
+        peopleData[k] = ['You', ...(peopleData[k] || [])];
+      }
+    }
+    if (slots.length > 0) saveAvailability();
+  }
+
+  render();
+  updatePopular();
+}
+
+async function saveAvailability() {
+  if (!EVENT_ID) return;
+  await fetch(`/event/${EVENT_ID}/availability`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+    body:    JSON.stringify({ slots: Object.keys(myData) })
+  });
+}
+
+function toggleMyPicks() {
+  myView = !myView;
+  document.getElementById('btn-my-picks').classList.toggle('active', myView);
+  render();
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+function showPanel(key) {
+  const panel   = document.getElementById('hover-panel');
+  const titleEl = document.getElementById('panel-title');
+  const listEl  = document.getElementById('panel-list');
+  const people  = peopleData[key] || [];
+
+  titleEl.textContent = keyLabel(key);
+  listEl.innerHTML = people.length
+    ? people.map(n => `<li class="${n === 'You' ? 'panel-you' : ''}">${escapeHtml(n)}</li>`).join('')
+    : `<li class="panel-empty">no responses yet</li>`;
+  panel.classList.add('visible');
+}
+
+function clearPanel() {
+  document.getElementById('hover-panel').classList.remove('visible');
+}
+
+function goToInvite() {
+  const btn = document.getElementById('go-to-code');
+  btn.disabled = true;
+  btn.textContent = 'Creating…';
+  if (window.showPageLoader) window.showPageLoader();
+  // persist selections so they survive the redirect to the new event page
+  sessionStorage.setItem('pending_slots', JSON.stringify(Object.keys(myData)));
+  const params = new URLSearchParams({
+    name:           EVENT_NAME,
+    location:       EVENT_LOCATION,
+    details:        EVENT_DETAILS,
+    creation_token: CREATION_TOKEN,
+    ...inviteParams()
+  });
+  window.location.href = '/event/code?' + params.toString();
+}

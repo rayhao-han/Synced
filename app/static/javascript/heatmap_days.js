@@ -1,3 +1,5 @@
+/* Days mode — month calendar grid. Shared engine lives in heatmap_core.js. */
+
 const MONTH_NAMES = [
   'January','February','March','April','May','June',
   'July','August','September','October','November','December'
@@ -22,74 +24,8 @@ let range = { from: rangeFrom, to: rangeTo };
 let viewYear  = range.from.getFullYear();
 let viewMonth = range.from.getMonth();
 
-const groupData  = {};
-const myData     = {};
-const peopleData = {}; // key -> string[]
-
-let participantCount   = 0;
-let userIsParticipant  = false;
-let myView             = false;
-
-const HEAT_STOPS = [
-  [250, 240, 220], // #FAF0DC — 0 people
-  [245, 216, 138], // #F5D88A
-  [240, 188,  69], // #F0BC45
-  [224, 144,  32], // #E09020
-  [192,  96,  16], // #C06010
-  [154,  58,   0], // #9A3A00 — all people
-];
-
-function heatColor(count, total) {
-  if (!count || !total) return '#FAF0DC';
-  const t      = (count / (total + 4)) * (HEAT_STOPS.length - 1);
-  const lo     = Math.floor(t);
-  const hi     = Math.min(lo + 1, HEAT_STOPS.length - 1);
-  const frac   = t - lo;
-  const [r1, g1, b1] = HEAT_STOPS[lo];
-  const [r2, g2, b2] = HEAT_STOPS[hi];
-  return `rgb(${Math.round(r1+(r2-r1)*frac)},${Math.round(g1+(g2-g1)*frac)},${Math.round(b1+(b2-b1)*frac)})`;
-}
-
-async function loadAvailability() {
-  if (!EVENT_ID) return;
-  const res  = await fetch(`/event/${EVENT_ID}/availability`);
-  const data = await res.json();
-  participantCount  = data.participant_count || 0;
-  userIsParticipant = data.my_slots.length > 0;
-  if (!userIsParticipant) {
-    participantCount++;   // pre-count this user so first click doesn't rescale all colours
-    userIsParticipant = true;
-  }
-  for (const key of data.my_slots)                        myData[key]    = true;
-  for (const [k, v] of Object.entries(data.group_data))  groupData[k]   = v;
-  for (const [k, v] of Object.entries(data.people_data)) peopleData[k]  = v;
-
-  // apply slots selected during create-flow (saved before redirect, before event had an ID)
-  const pending = sessionStorage.getItem('pending_slots');
-  if (pending) {
-    sessionStorage.removeItem('pending_slots');
-    const slots = JSON.parse(pending);
-    for (const k of slots) {
-      if (!myData[k]) {
-        myData[k]     = true;
-        groupData[k]  = (groupData[k] || 0) + 1;
-        peopleData[k] = ['You', ...(peopleData[k] || [])];
-      }
-    }
-    if (slots.length > 0) saveAvailability();
-  }
-
-  render();
-  updatePopular();
-}
-
-async function saveAvailability() {
-  if (!EVENT_ID) return;
-  await fetch(`/event/${EVENT_ID}/availability`, {
-    method:  'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
-    body:    JSON.stringify({ slots: Object.keys(myData) })
-  });
+function inviteParams() {
+  return { type: 'days', from: EVENT_DATE_FROM, to: EVENT_DATE_TO };
 }
 
 function dateKey(y, m, d) {
@@ -105,6 +41,10 @@ function isInRange(y, m, d) {
   return dt >= range.from && dt <= range.to;
 }
 
+function keyLabel(key) {
+  const [y, m, d] = key.split('-');
+  return new Date(+y, +m - 1, +d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
 
 function changeMonth(dir) {
   viewMonth += dir;
@@ -139,12 +79,6 @@ function toggleDay(el) {
   render();
   updatePopular();
   saveAvailability();
-}
-// Toggle between heat view and "my picks" view
-function toggleMyPicks() {
-  myView = !myView;
-  document.getElementById('btn-my-picks').classList.toggle('active', myView);
-  render();
 }
 
 // Clear all selections for this user
@@ -196,9 +130,7 @@ function render() {
     const k       = dateKey(viewYear, viewMonth, d);
     const inRange = isInRange(viewYear, viewMonth, d);
     const count   = groupData[k] || 0;
-    const bg        = myView
-      ? (myData[k] ? '#F0BC45' : '#FAF0DC')
-      : heatColor(count, participantCount);
+    const bg        = cellBackground(k);
     const textColor = !myView && participantCount && count / participantCount > 0.5 ? 'white' : '';
     const classes = [
       'day',
@@ -219,26 +151,6 @@ function render() {
     el.addEventListener('mouseenter', () => showPanel(el.dataset.key));
     el.addEventListener('mouseleave', clearPanel);
   });
-}
-
-function showPanel(key) {
-  const panel      = document.getElementById('hover-panel');
-  const titleEl    = document.getElementById('panel-title');
-  const listEl     = document.getElementById('panel-list');
-  const people     = peopleData[key] || [];
-  const [y, m, d]  = key.split('-');
-  const date       = new Date(+y, +m - 1, +d);
-  const label      = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-
-  titleEl.textContent = label;
-  listEl.innerHTML = people.length
-    ? people.map(n => `<li class="${n === 'You' ? 'panel-you' : ''}">${n}</li>`).join('')
-    : `<li class="panel-empty">no responses yet</li>`;
-  panel.classList.add('visible');
-}
-
-function clearPanel() {
-  document.getElementById('hover-panel').classList.remove('visible');
 }
 
 function updatePopular() {
@@ -266,7 +178,7 @@ function updatePopular() {
   for (let i = 1; i < topDays.length; i++) {
     const [y, m, d] = topDays[i - 1].split('-').map(Number);
     const next = new Date(y, m - 1, d + 1);
-    const nextKey = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+    const nextKey = dateKey(next.getFullYear(), next.getMonth(), next.getDate());
     if (nextKey === topDays[i]) {
       streak.push(topDays[i]);
     } else {
@@ -279,14 +191,9 @@ function updatePopular() {
   // pick the longest streak; tie goes to the first
   const best = streaks.reduce((a, b) => b.length > a.length ? b : a);
 
-  const fmtKey = key => {
-    const [y, m, d] = key.split('-');
-    return new Date(+y, +m - 1, +d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  };
-
   valueEl.textContent = best.length === 1
-    ? fmtKey(best[0])
-    : `${fmtKey(best[0])} → ${fmtKey(best[best.length - 1])}`;
+    ? keyLabel(best[0])
+    : `${keyLabel(best[0])} → ${keyLabel(best[best.length - 1])}`;
   countEl.textContent = `${maxCount} ${maxCount === 1 ? 'person' : 'people'}`;
 }
 

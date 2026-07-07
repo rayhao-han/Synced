@@ -13,6 +13,10 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     PERMANENT_SESSION_LIFETIME = timedelta(hours=24)
+    # Flask-Login remember cookie — keeps users signed in after the browser closes
+    REMEMBER_COOKIE_DURATION = timedelta(days=30)
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = "Lax"
     MAX_CONTENT_LENGTH = 1 * 1024 * 1024  # 1 MB
     RATELIMIT_ENABLED = False  # disabled for local dev; re-enabled in DeploymentConfig
     RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
@@ -22,6 +26,7 @@ class DeploymentConfig(Config):
     RATELIMIT_ENABLED = True
     SECRET_KEY = os.environ.get("SECRET_KEY")
     SESSION_COOKIE_SECURE = True
+    REMEMBER_COOKIE_SECURE = True
     # Neon (and some providers) give postgres:// — SQLAlchemy requires postgresql://
     _raw_db_url = os.environ.get("DATABASE_URL", "sqlite:///" + os.path.join(BASE_DIR, "..", "app.db"))
     SQLALCHEMY_DATABASE_URI = _raw_db_url.replace("postgres://", "postgresql://", 1)

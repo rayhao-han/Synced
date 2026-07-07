@@ -1,3 +1,5 @@
+/* Times mode — weekly time-slot grid. Shared engine lives in heatmap_core.js. */
+
 const ALL_DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 
 // Parse active days from template-injected EVENT_DAYS (e.g. "0,2,4")
@@ -18,74 +20,8 @@ const START_SLOT  = START_HOUR * SLOTS_PER_HOUR + Math.floor(START_MINUTE / 15);
 const END_SLOT    = END_HOUR   * SLOTS_PER_HOUR + Math.floor(END_MINUTE   / 15);
 const TOTAL_SLOTS = END_SLOT - START_SLOT;
 
-const groupData  = {};
-const myData     = {};
-const peopleData = {}; // key -> string[]
-
-let participantCount    = 0;
-let userIsParticipant  = false;
-let myView             = false;
-
-const HEAT_STOPS = [
-  [250, 240, 220], // #FAF0DC — 0 people
-  [245, 216, 138], // #F5D88A
-  [240, 188,  69], // #F0BC45
-  [224, 144,  32], // #E09020
-  [192,  96,  16], // #C06010
-  [154,  58,   0], // #9A3A00 — all people
-];
-
-function heatColor(count, total) {
-  if (!count || !total) return '#FAF0DC';
-  const t      = (count / (total + 4)) * (HEAT_STOPS.length - 1);
-  const lo     = Math.floor(t);
-  const hi     = Math.min(lo + 1, HEAT_STOPS.length - 1);
-  const frac   = t - lo;
-  const [r1, g1, b1] = HEAT_STOPS[lo];
-  const [r2, g2, b2] = HEAT_STOPS[hi];
-  return `rgb(${Math.round(r1+(r2-r1)*frac)},${Math.round(g1+(g2-g1)*frac)},${Math.round(b1+(b2-b1)*frac)})`;
-}
-
-async function loadAvailability() {
-  if (!EVENT_ID) return;
-  const res  = await fetch(`/event/${EVENT_ID}/availability`);
-  const data = await res.json();
-  participantCount   = data.participant_count || 0;
-  userIsParticipant  = data.my_slots.length > 0;
-  if (!userIsParticipant) {
-    participantCount++;   // pre-count this user so first click doesn't rescale all colours
-    userIsParticipant = true;
-  }
-  for (const key of data.my_slots)                        myData[key]    = true;
-  for (const [k, v] of Object.entries(data.group_data))  groupData[k]   = v;
-  for (const [k, v] of Object.entries(data.people_data)) peopleData[k]  = v;
-
-  // apply slots selected during create-flow (saved before redirect, before event had an ID)
-  const pending = sessionStorage.getItem('pending_slots');
-  if (pending) {
-    sessionStorage.removeItem('pending_slots');
-    const slots = JSON.parse(pending);
-    for (const k of slots) {
-      if (!myData[k]) {
-        myData[k]     = true;
-        groupData[k]  = (groupData[k] || 0) + 1;
-        peopleData[k] = ['You', ...(peopleData[k] || [])];
-      }
-    }
-    if (slots.length > 0) saveAvailability();
-  }
-
-  render();
-  updatePopular();
-}
-
-async function saveAvailability() {
-  if (!EVENT_ID) return;
-  await fetch(`/event/${EVENT_ID}/availability`, {
-    method:  'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
-    body:    JSON.stringify({ slots: Object.keys(myData) })
-  });
+function inviteParams() {
+  return { type: 'week', days: EVENT_DAYS, timeFrom: EVENT_TIME_FROM, timeTo: EVENT_TIME_TO };
 }
 
 // key: "dayIndex-absoluteSlot" — dayIndex is original 0-6, slot is absolute (not relative)
@@ -108,6 +44,19 @@ function slotLabel(slot) {
   return `${hour}:00 ${suffix}`;
 }
 
+function slotFullLabel(absoluteSlot) {
+  const totalMins = absoluteSlot * 15;
+  const h = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  const suffix = h < 12 ? 'am' : 'pm';
+  const hour   = h === 0 ? 12 : h <= 12 ? h : h - 12;
+  return `${hour}:${String(m).padStart(2,'0')} ${suffix}`;
+}
+
+function keyLabel(key) {
+  const [d, s] = key.split('-').map(Number);
+  return `${ALL_DAY_NAMES[d]}, ${slotFullLabel(s)}`;
+}
 
 // Drag state
 let isDragging = false;
@@ -157,11 +106,8 @@ function applyCell(el) {
   if (participantCount !== prevParticipantCount) {
     render(); // all cell ratios shift — full re-render
   } else {
-    const bg = myView
-      ? (myData[k] ? '#F0BC45' : '#FAF0DC')
-      : heatColor(groupData[k] || 0, participantCount);
     el.className = `cell${myData[k] ? ' mine' : ''}`;
-    el.style.background = bg;
+    el.style.background = cellBackground(k);
   }
   updatePopular();
 }
@@ -187,25 +133,6 @@ function clearAll() {
   saveAvailability();
 }
 
-function toggleMyPicks() {
-  myView = !myView;
-  document.getElementById('btn-my-picks').classList.toggle('active', myView);
-  render();
-}
-
-function cellClass(k) {
-  const bg = myView
-    ? (myData[k] ? '#F0BC45' : '#FAF0DC')
-    : heatColor(groupData[k] || 0, participantCount);
-  return { cls: `cell${myData[k] ? ' mine' : ''}`, bg };
-}
-
-function setMode(mode) {
-  dragMode = mode;
-  document.getElementById('btn-add').classList.toggle('active', mode === 'add');
-  document.getElementById('btn-remove').classList.toggle('active', mode === 'remove');
-}
-
 function render() {
   const container = document.getElementById('grid');
   if (!container) return;
@@ -224,8 +151,7 @@ function render() {
     html += `<div class="time-label">${slotLabel(s)}</div>`;
     ACTIVE_DAYS.forEach(d => {
       const k = slotKey(d, s);
-      const { cls, bg } = cellClass(k);
-      html += `<div class="${cls}" style="background:${bg}" data-key="${k}"></div>`;
+      html += `<div class="cell${myData[k] ? ' mine' : ''}" style="background:${cellBackground(k)}" data-key="${k}"></div>`;
     });
   }
 
@@ -251,34 +177,6 @@ function initListeners() {
   });
 
   container.addEventListener('mouseleave', clearPanel);
-}
-
-function slotFullLabel(absoluteSlot) {
-  const totalMins = absoluteSlot * 15;
-  const h = Math.floor(totalMins / 60);
-  const m = totalMins % 60;
-  const suffix = h < 12 ? 'am' : 'pm';
-  const hour   = h === 0 ? 12 : h <= 12 ? h : h - 12;
-  return `${hour}:${String(m).padStart(2,'0')} ${suffix}`;
-}
-
-function showPanel(key) {
-  const panel   = document.getElementById('hover-panel');
-  const titleEl = document.getElementById('panel-title');
-  const listEl  = document.getElementById('panel-list');
-  const [d, s]  = key.split('-').map(Number);
-  const people  = peopleData[key] || [];
-  const label   = `${ALL_DAY_NAMES[d]}, ${slotFullLabel(s)}`;
-
-  titleEl.textContent = label;
-  listEl.innerHTML = people.length
-    ? people.map(n => `<li class="${n === 'You' ? 'panel-you' : ''}">${n}</li>`).join('')
-    : `<li class="panel-empty">no responses yet</li>`;
-  panel.classList.add('visible');
-}
-
-function clearPanel() {
-  document.getElementById('hover-panel').classList.remove('visible');
 }
 
 function updatePopular() {
