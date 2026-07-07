@@ -7,7 +7,7 @@ def add_user(username, email, first_name, last_name, password):
     """Adds a user with the following info into the database"""
     user = User(
         username = username,
-        email = email,
+        email = email.strip().lower(),
         first_name = first_name,
         last_name = last_name,
         password_hash = ""

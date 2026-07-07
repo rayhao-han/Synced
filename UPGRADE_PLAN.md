@@ -34,6 +34,16 @@ Mostly invisible, but four later features depend on it.
       with a 30-day remember cookie (`REMEMBER_COOKIE_*` config, secure in
       prod) and `login_manager.refresh_view` so `@fresh_login_required`
       re-prompts instead of 401ing on remembered sessions.
+- [x] **Fix password reset**: (1) emails were stored as typed but looked up
+      lowercased — any account registered with a capital letter never got a
+      reset email; lookups are now case-insensitive and new emails are
+      normalised to lowercase on write (register/profile/add_user).
+      (2) Expiry check crashed on SQLite (naive vs aware datetime) — naive
+      values now coerced to UTC. (3) Send failures were swallowed by a bare
+      `except: pass` — now logged via `logger.exception`, and a missing
+      RESEND_API_KEY raises a clear error. If prod still fails after deploy,
+      check Vercel env (`RESEND_API_KEY`, `APP_BASE_URL=https://syncedapp.au`)
+      and that syncedapp.au is a verified domain in Resend.
 - [x] **Split `routes.py` (543 lines)**: now `app/routes/` package —
       `auth`, `events`, `availability`, `blackjack`, `misc`, `helpers` — all
       still on the single `main` blueprint so no `url_for`/template changes.

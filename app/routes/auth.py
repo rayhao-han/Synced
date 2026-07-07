@@ -7,11 +7,14 @@ from app.routes.helpers import _clean, _is_safe_redirect_url
 import secrets
 from flask import render_template, redirect, url_for, request, current_app
 from flask_login import login_required, login_user, logout_user, current_user
+from sqlalchemy import func
 from datetime import datetime, timezone, timedelta
 
 
 def _send_reset_email(to_email, reset_url):
     import resend
+    if not current_app.config["RESEND_API_KEY"]:
+        raise RuntimeError("RESEND_API_KEY is not configured")
     resend.api_key = current_app.config["RESEND_API_KEY"]
     resend.Emails.send({
         "from": "Synced <noreply@syncedapp.au>",
@@ -71,7 +74,7 @@ def register_page():
     if form.validate_on_submit():
         if User.query.filter_by(username=form.username.data).first():
             return render_template("register.html.jinja", form=form, error="Username already taken.", next_url=next_url)
-        if User.query.filter_by(email=form.email.data).first():
+        if User.query.filter(func.lower(User.email) == form.email.data.strip().lower()).first():
             return render_template("register.html.jinja", form=form, error="Email already registered.", next_url=next_url)
 
         add_user(
@@ -96,7 +99,9 @@ def register_page():
 def forgot_password():
     form = ForgotPasswordForm()
     if form.validate_on_submit():
-        user = User.query.filter_by(email=form.email.data.strip().lower()).first()
+        # case-insensitive lookup — older accounts stored emails as typed
+        email = form.email.data.strip().lower()
+        user = User.query.filter(func.lower(User.email) == email).first()
         if user:
             token = secrets.token_urlsafe(32)
             user.reset_token = token
@@ -106,7 +111,9 @@ def forgot_password():
             try:
                 _send_reset_email(user.email, reset_url)
             except Exception:
-                pass
+                # still show the generic success message (don't leak whether the
+                # email is registered), but make the failure diagnosable
+                current_app.logger.exception("Password reset email failed to send")
         return render_template("forgot_password.html.jinja", form=ForgotPasswordForm(),
                                success="If that email is registered, we've sent a reset link.")
     return render_template("forgot_password.html.jinja", form=form)
@@ -115,8 +122,11 @@ def forgot_password():
 @main.route("/reset-password/<token>", methods=["GET", "POST"])
 def reset_password(token):
     user = User.query.filter_by(reset_token=token).first()
-    if not user or not user.reset_token_expires or \
-            user.reset_token_expires < datetime.now(timezone.utc):
+    expires = user.reset_token_expires if user else None
+    if expires is not None and expires.tzinfo is None:
+        # SQLite returns naive datetimes — stored values are UTC
+        expires = expires.replace(tzinfo=timezone.utc)
+    if not user or not expires or expires < datetime.now(timezone.utc):
         return render_template("forgot_password.html.jinja", form=ForgotPasswordForm(),
                                error="That reset link is invalid or has expired. Request a new one.")
     form = ResetPasswordForm()
@@ -142,12 +152,13 @@ def logout():
 def profile_page():
     form = ProfileForm(obj=current_user)
     if form.validate_on_submit():
-        if form.email.data != current_user.email:
-            if User.query.filter_by(email=form.email.data).first():
+        new_email = form.email.data.strip().lower()
+        if new_email != (current_user.email or "").lower():
+            if User.query.filter(func.lower(User.email) == new_email).first():
                 return render_template("profile.html.jinja", form=form, error="That email is already in use.")
         current_user.first_name   = _clean(form.first_name.data,   64)
         current_user.last_name    = _clean(form.last_name.data,    64)
-        current_user.email        = form.email.data.strip()
+        current_user.email        = new_email
         current_user.phone_number = form.phone_number.data.strip() or None
         db.session.commit()
         return redirect(url_for("main.profile_page", saved=1))
