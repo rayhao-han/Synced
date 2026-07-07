@@ -1,0 +1,42 @@
+{% extends "base.html.jinja" %}
+{% block title %}Join Event{% endblock %}
+{% block meta_description %}{% if event %}You've been invited to "{{ event.name }}" on Synced — enter your name and mark when you're free.{% else %}Join a group event on Synced.{% endif %}{% endblock %}
+{% block body_class %}login-page{% endblock %}
+
+{% block body %}
+<div class="login-container">
+    <div class="logo">
+        <svg width="36" height="36" viewBox="0 0 100 100"><use href="#synced-logo"/></svg> ynced
+    </div>
+
+    {% if event %}
+        <p class="profile-subtitle">you've been invited to</p>
+        <p class="join-event-name">📅 {{ event.name }}</p>
+
+        <form action="/join/{{ code }}/guest" method="POST">
+            {{ form.hidden_tag() }}
+            <input name="display_name" class="input-field" type="text" maxlength="64"
+                   placeholder="Your name:" autocomplete="name" autofocus />
+
+            <div class="actions" style="justify-content:center;">
+                <button type="submit" class="btn">Join event →</button>
+            </div>
+
+            {% if error %}
+                <p class="message error">{{ error }}</p>
+            {% endif %}
+        </form>
+
+        <p class="guest-alt">
+            Have an account?
+            <a href="/login?next=/join/{{ code }}">Sign in</a> ·
+            <a href="/register?next=/join/{{ code }}">Register</a>
+        </p>
+    {% else %}
+        <p class="message error" style="padding:8px 14px;">
+            That invite link isn't valid — double-check the code, or ask the organiser for a new link.
+        </p>
+        <a href="/login" class="btn" style="display:block;text-align:center;margin-top:14px;">← Go to login</a>
+    {% endif %}
+</div>
+{% endblock %}

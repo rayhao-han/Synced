@@ -6,10 +6,12 @@ from datetime import datetime, timezone
 class User(UserMixin, db.Model):
     id            = db.Column(db.Integer, primary_key=True)
     username      = db.Column(db.String(64),  unique=True, nullable=False)
-    email         = db.Column(db.String(120), unique=True, nullable=False)
+    # email + password are null for guest accounts (joined via link, name only)
+    email         = db.Column(db.String(120), unique=True, nullable=True)
     first_name    = db.Column(db.String(64),  nullable=False)
     last_name     = db.Column(db.String(64),  nullable=False)
-    password_hash = db.Column(db.String(256), nullable=False)
+    password_hash = db.Column(db.String(256), nullable=True)
+    is_guest      = db.Column(db.Boolean, nullable=False, default=False)
     phone_number  = db.Column(db.String(20),  nullable=True)
     chip_balance       = db.Column(db.Integer,  nullable=False, default=1000)
     leaderboard_opt_in = db.Column(db.Boolean, nullable=False, default=False)
@@ -21,6 +23,8 @@ class User(UserMixin, db.Model):
         self.password_hash = bcrypt.generate_password_hash(password).decode("utf-8")
 
     def check_password(self, password):
+        if not self.password_hash:  # guests have no password
+            return False
         return bcrypt.check_password_hash(self.password_hash, password)
 
     def __repr__(self):
@@ -46,6 +50,11 @@ class Event(db.Model):
     days_of_week = db.Column(db.String(20), nullable=True)  # stored as "0,2,4" etc.
     time_from    = db.Column(db.Time, nullable=True)
     time_to      = db.Column(db.Time, nullable=True)
+
+    # slot size for time grids (15/30/60 min) — immutable after creation, because
+    # availability slot keys are indexed at this resolution; pre-granularity
+    # events were painted at 15-minute slots (migration backfills 15)
+    slot_minutes = db.Column(db.Integer, nullable=False, default=30)
 
     created_at        = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     last_activity_at  = db.Column(db.DateTime(timezone=True), nullable=True)

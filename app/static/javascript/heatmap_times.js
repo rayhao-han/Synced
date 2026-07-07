@@ -15,13 +15,16 @@ const START_MINUTE = parseMinute(EVENT_TIME_FROM);
 const END_HOUR     = parseHour(EVENT_TIME_TO);
 const END_MINUTE   = parseMinute(EVENT_TIME_TO);
 
-const SLOTS_PER_HOUR = 4; // 15-min slots
-const START_SLOT  = START_HOUR * SLOTS_PER_HOUR + Math.floor(START_MINUTE / 15);
-const END_SLOT    = END_HOUR   * SLOTS_PER_HOUR + Math.floor(END_MINUTE   / 15);
+// SLOT_MINUTES (15/30/60, template-injected) fixes the grid resolution.
+// Slot keys are "{day}-{absoluteSlot}" with absoluteSlot = minutes-since-
+// midnight / SLOT_MINUTES — only meaningful at this event's granularity.
+const START_SLOT  = Math.floor((START_HOUR * 60 + START_MINUTE) / SLOT_MINUTES);
+const END_SLOT    = Math.floor((END_HOUR   * 60 + END_MINUTE)   / SLOT_MINUTES);
 const TOTAL_SLOTS = END_SLOT - START_SLOT;
 
 function inviteParams() {
-  return { type: 'week', days: EVENT_DAYS, timeFrom: EVENT_TIME_FROM, timeTo: EVENT_TIME_TO };
+  return { type: 'week', days: EVENT_DAYS, timeFrom: EVENT_TIME_FROM,
+           timeTo: EVENT_TIME_TO, slotMinutes: String(SLOT_MINUTES) };
 }
 
 // key: "dayIndex-absoluteSlot" — dayIndex is original 0-6, slot is absolute (not relative)
@@ -30,7 +33,7 @@ function slotKey(day, slot) {
 }
 
 function slotToTime(slot) {
-  const totalMins = (START_SLOT + slot) * 15;
+  const totalMins = (START_SLOT + slot) * SLOT_MINUTES;
   const h = Math.floor(totalMins / 60);
   const m = totalMins % 60;
   return { h, m };
@@ -45,7 +48,7 @@ function slotLabel(slot) {
 }
 
 function slotFullLabel(absoluteSlot) {
-  const totalMins = absoluteSlot * 15;
+  const totalMins = absoluteSlot * SLOT_MINUTES;
   const h = Math.floor(totalMins / 60);
   const m = totalMins % 60;
   const suffix = h < 12 ? 'am' : 'pm';
@@ -58,41 +61,40 @@ function keyLabel(key) {
   return `${ALL_DAY_NAMES[d]}, ${slotFullLabel(s)}`;
 }
 
-// Drag state
-let isDragging = false;
-let dragMode   = 'add'; // 'add' or 'remove'
+// Drag state — pointer events cover both mouse and touch. The FIRST cell of a
+// drag decides the intent (add or remove); dragging then applies that intent
+// to every cell crossed, so sweeping over already-selected cells never
+// flickers them off (when2meet behavior).
+let isDragging  = false;
+let dragIntent  = 'add';
+let dragVisited = null;
 
 const myPrev = {};
 
-function applyCell(el) {
+// core calls this after replacing state with fresh server data — the
+// remembered pre-selection counts no longer apply
+function onAvailabilityRefresh() {
+  for (const k of Object.keys(myPrev)) delete myPrev[k];
+}
+
+function applyIntent(el, intent) {
   const k = el.dataset.key;
   if (!k) return;
+  if (intent === 'add' ? myData[k] : !myData[k]) return; // already in desired state
 
   const prevParticipantCount = participantCount;
 
-  if (dragMode === 'add') {
-    if (myData[k]) {
-      // deselect — restore to exactly what it was before
-      groupData[k]   = myPrev[k] ?? Math.max(0, (groupData[k] || 0) - 1);
-      delete myData[k];
-      delete myPrev[k];
-      peopleData[k]  = (peopleData[k] || []).filter(n => n !== 'You');
-      if (userIsParticipant && Object.keys(myData).length === 0) {
-        participantCount--;
-        userIsParticipant = false;
-      }
-    } else {
-      myPrev[k]      = groupData[k] || 0;
-      myData[k]      = true;
-      groupData[k]   = (groupData[k] || 0) + 1;
-      peopleData[k]  = ['You', ...(peopleData[k] || [])];
-      if (!userIsParticipant) {
-        participantCount++;
-        userIsParticipant = true;
-      }
+  if (intent === 'add') {
+    myPrev[k]      = groupData[k] || 0;
+    myData[k]      = true;
+    groupData[k]   = (groupData[k] || 0) + 1;
+    peopleData[k]  = ['You', ...(peopleData[k] || [])];
+    if (!userIsParticipant) {
+      participantCount++;
+      userIsParticipant = true;
     }
   } else {
-    if (!myData[k]) return;
+    // deselect — restore to exactly what it was before
     groupData[k]   = myPrev[k] ?? Math.max(0, (groupData[k] || 0) - 1);
     delete myData[k];
     delete myPrev[k];
@@ -133,12 +135,28 @@ function clearAll() {
   saveAvailability();
 }
 
-function render() {
+// Size the grid so the whole thing fits in the viewport (screenshot-able) —
+// sets --cell-h consumed by .cell/.time-label, and shrinks the label column
+// on narrow screens
+function fitGrid() {
   const container = document.getElementById('grid');
   if (!container) return;
 
-  // Set grid columns: 1 time-label + N day columns
-  container.style.gridTemplateColumns = `60px repeat(${ACTIVE_DAYS.length}, 1fr)`;
+  const labelW = window.innerWidth <= 600 ? 44 : 60;
+  container.style.gridTemplateColumns = `${labelW}px repeat(${ACTIVE_DAYS.length}, 1fr)`;
+
+  const viewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const available = viewportH - container.getBoundingClientRect().top - 32;
+  const headerH   = 28;
+  const cellH = Math.max(10, Math.min(26,
+    Math.floor((available - headerH) / (TOTAL_SLOTS || 1))));
+  container.style.setProperty('--cell-h', `${cellH}px`);
+  container.classList.toggle('compact', cellH < 14);
+}
+
+function render() {
+  const container = document.getElementById('grid');
+  if (!container) return;
 
   let html = '';
 
@@ -156,82 +174,104 @@ function render() {
   }
 
   container.innerHTML = html;
+  fitGrid();
 }
 
 function initListeners() {
   const container = document.getElementById('grid');
   if (!container) return;
 
-  // Prevent text selection while dragging
-  container.addEventListener('mousedown', e => e.preventDefault());
-
-  container.addEventListener('mousedown', e => {
-    if (!e.target.dataset.key) return;
-    isDragging = true;
-    applyCell(e.target);
+  container.addEventListener('pointerdown', e => {
+    const key = e.target.dataset && e.target.dataset.key;
+    if (!key) return;
+    e.preventDefault();
+    isDragging  = true;
+    dragIntent  = myData[key] ? 'remove' : 'add';
+    dragVisited = new Set([key]);
+    applyIntent(e.target, dragIntent);
   });
 
-  container.addEventListener('mouseover', e => {
-    if (isDragging && e.target.dataset.key) applyCell(e.target);
-    if (e.target.dataset.key) showPanel(e.target.dataset.key);
+  container.addEventListener('pointermove', e => {
+    if (isDragging) {
+      // touch implicitly captures the pointer to the origin cell, so resolve
+      // the cell actually under the finger/cursor
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const key = el && el.dataset && el.dataset.key;
+      if (key && !dragVisited.has(key)) {
+        dragVisited.add(key);
+        applyIntent(el, dragIntent);
+      }
+      return;
+    }
+    // hover panel is a mouse affordance; touch users get the top-times panel
+    if (e.pointerType === 'mouse' && e.target.dataset && e.target.dataset.key) {
+      showPanel(e.target.dataset.key);
+    }
   });
 
-  container.addEventListener('mouseleave', clearPanel);
+  container.addEventListener('pointerleave', clearPanel);
+}
+
+function endDrag() {
+  if (isDragging) saveAvailability();
+  isDragging  = false;
+  dragVisited = null;
 }
 
 function updatePopular() {
-  const valueEl = document.getElementById('popular-value');
-  const countEl = document.getElementById('popular-count');
+  const listEl = document.getElementById('top-times');
+  if (!listEl) return;
 
   const entries = Object.entries(groupData).filter(([, v]) => v > 0);
   if (entries.length === 0) {
-    valueEl.textContent = '—';
-    countEl.textContent = '';
+    listEl.innerHTML = `<li class="panel-empty">no responses yet</li>`;
     return;
   }
 
-  const maxCount = Math.max(...entries.map(([, v]) => v));
-
-  // group top slots by day
+  // streak = consecutive slots on one day with the SAME count
   const byDay = {};
-  for (const [k] of entries.filter(([, v]) => v === maxCount)) {
+  for (const [k, v] of entries) {
     const [d, s] = k.split('-').map(Number);
-    (byDay[d] = byDay[d] || []).push(s);
+    (byDay[d] = byDay[d] || []).push({ s, v });
   }
 
-  // find all consecutive runs within each day
   const streaks = [];
   for (const [day, slots] of Object.entries(byDay)) {
-    const d = Number(day);
-    slots.sort((a, b) => a - b);
-    let run = [slots[0]];
-    for (let i = 1; i < slots.length; i++) {
-      if (slots[i] === slots[i - 1] + 1) {
-        run.push(slots[i]);
+    slots.sort((a, b) => a.s - b.s);
+    let run = null;
+    for (const { s, v } of slots) {
+      if (run && s === run.end + 1 && v === run.count) {
+        run.end = s;
       } else {
-        streaks.push({ day: d, slots: run });
-        run = [slots[i]];
+        if (run) streaks.push(run);
+        run = { day: Number(day), start: s, end: s, count: v };
       }
     }
-    streaks.push({ day: d, slots: run });
+    if (run) streaks.push(run);
   }
 
-  // pick longest streak; tie goes to first found
-  const best = streaks.reduce((a, b) => b.slots.length > a.slots.length ? b : a);
+  // rank: most people, then longest, then earliest in the week/day
+  streaks.sort((a, b) =>
+    b.count - a.count ||
+    (b.end - b.start) - (a.end - a.start) ||
+    a.day - b.day ||
+    a.start - b.start);
 
-  if (best.slots.length === 1) {
-    valueEl.textContent = `${ALL_DAY_NAMES[best.day]}, ${slotFullLabel(best.slots[0])}`;
-  } else {
-    const start = slotFullLabel(best.slots[0]);
-    const end   = slotFullLabel(best.slots[best.slots.length - 1] + 1);
-    valueEl.textContent = `${ALL_DAY_NAMES[best.day]}, ${start} → ${end}`;
-  }
-  countEl.textContent = `${maxCount} ${maxCount === 1 ? 'person' : 'people'}`;
+  listEl.innerHTML = streaks.slice(0, 3).map(st => {
+    const label = st.start === st.end
+      ? `${ALL_DAY_NAMES[st.day]} ${slotFullLabel(st.start)}`
+      : `${ALL_DAY_NAMES[st.day]} ${slotFullLabel(st.start)} → ${slotFullLabel(st.end + 1)}`;
+    return `<li>${label}<span class="tt-count">${st.count} ${st.count === 1 ? 'person' : 'people'}</span></li>`;
+  }).join('');
 }
 
-document.addEventListener('mouseup', () => {
-  if (isDragging) saveAvailability();
-  isDragging = false;
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
+
+let fitTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(fitGrid, 100);
 });
 
 document.addEventListener('DOMContentLoaded', () => {

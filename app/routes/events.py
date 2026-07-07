@@ -1,11 +1,12 @@
 from app import db, limiter
 from app.blueprints import main
 from app.models import Event, EventMember
-from app.functionality import add_event
-from app.routes.helpers import _clean, _DAYS_RE
+from app.forms import GuestJoinForm
+from app.functionality import add_event, add_guest
+from app.routes.helpers import _clean, _DAYS_RE, full_account_required
 import secrets
 from flask import render_template, redirect, url_for, request, abort, session
-from flask_login import login_required, current_user, fresh_login_required
+from flask_login import login_required, login_user, current_user, fresh_login_required
 from sqlalchemy.orm import joinedload
 from sqlalchemy import func
 from datetime import date, time
@@ -41,6 +42,7 @@ def home_page():
 
 @main.route("/event")
 @login_required
+@full_account_required
 def create_event():
     return render_template("create_event.html.jinja")
 
@@ -48,21 +50,27 @@ def create_event():
 # still needed for the organiser's create flow (URL params, no DB event yet)
 @main.route("/event/heatmap_times")
 @login_required
+@full_account_required
 def heatmap_times():
     creation_token = secrets.token_hex(16)
+    slot_minutes = request.args.get("slotMinutes", "30")
+    if slot_minutes not in ("15", "30", "60"):
+        slot_minutes = "30"
     return render_template("heatmap.html.jinja", mode="times", is_owner=True,
                            creation_token=creation_token, event={
-        "name":      _clean(request.args.get("name", "My Event"), 100),
-        "days":      request.args.get("days", "0,1,2,3,4,5,6"),
-        "time_from": request.args.get("timeFrom", "09:00"),
-        "time_to":   request.args.get("timeTo", "17:00"),
-        "location":  _clean(request.args.get("location", ""), 200),
-        "details":   _clean(request.args.get("details", ""), 1000),
+        "name":         _clean(request.args.get("name", "My Event"), 100),
+        "days":         request.args.get("days", "0,1,2,3,4,5,6"),
+        "time_from":    request.args.get("timeFrom", "09:00"),
+        "time_to":      request.args.get("timeTo", "17:00"),
+        "slot_minutes": int(slot_minutes),
+        "location":     _clean(request.args.get("location", ""), 200),
+        "details":      _clean(request.args.get("details", ""), 1000),
     })
 
 
 @main.route("/event/heatmap_days")
 @login_required
+@full_account_required
 def heatmap_days():
     creation_token = secrets.token_hex(16)
     return render_template("heatmap.html.jinja", mode="days", is_owner=True,
@@ -101,12 +109,13 @@ def event_heatmap(event_id):
                                event=event_data, is_owner=is_owner, event_id=event.id)
     else:
         event_data = {
-            "name":      event.name,
-            "days":      event.days_of_week or "0,1,2,3,4,5,6",
-            "time_from": event.time_from.strftime("%H:%M") if event.time_from else "09:00",
-            "time_to":   event.time_to.strftime("%H:%M")   if event.time_to   else "17:00",
-            "location":  event.location or "",
-            "details":   event.details  or "",
+            "name":         event.name,
+            "days":         event.days_of_week or "0,1,2,3,4,5,6",
+            "time_from":    event.time_from.strftime("%H:%M") if event.time_from else "09:00",
+            "time_to":      event.time_to.strftime("%H:%M")   if event.time_to   else "17:00",
+            "slot_minutes": event.slot_minutes,
+            "location":     event.location or "",
+            "details":      event.details  or "",
         }
         return render_template("heatmap.html.jinja", mode="times",
                                event=event_data, is_owner=is_owner, event_id=event.id)
@@ -115,6 +124,7 @@ def event_heatmap(event_id):
 # generates a unique event code and creates the event in the DB
 @main.route("/event/code")
 @login_required
+@full_account_required
 def event_code():
     # Idempotency: if the same creation_token is seen again, return the existing event
     # instead of inserting a duplicate. This covers rapid double-clicks and browser-back.
@@ -141,6 +151,11 @@ def event_code():
         raw_time_to   = request.args.get("timeTo",   "17:00")
         time_from = time.fromisoformat(raw_time_from)
         time_to   = time.fromisoformat(raw_time_to)
+
+        raw_slot_minutes = request.args.get("slotMinutes", "30")
+        if raw_slot_minutes not in ("15", "30", "60"):
+            abort(400)
+        slot_minutes = int(raw_slot_minutes)
     except ValueError:
         abort(400)
 
@@ -152,7 +167,8 @@ def event_code():
         event_type,
         (date_from, date_to),
         days_of_week,
-        (time_from, time_to)
+        (time_from, time_to),
+        slot_minutes
     )
 
     if creation_token:
@@ -177,15 +193,45 @@ def event_view_code(event_id):
 
 
 @main.route("/join/<code>")
-@login_required
 @limiter.limit("10 per 15 minutes")
 def join_via_link(code):
     event = Event.query.filter_by(code=code.upper()).first()
+
+    if current_user.is_authenticated:
+        if not event:
+            return redirect(url_for("main.home_page", join_error="Code not found. Double-check and try again."))
+        if not EventMember.query.filter_by(event_id=event.id, user_id=current_user.id).first():
+            db.session.add(EventMember(event_id=event.id, user_id=current_user.id))
+            db.session.commit()
+        return redirect(url_for("main.event_heatmap", event_id=event.id))
+
+    # anonymous visitor — no login wall, just ask for a name (event=None shows
+    # an invalid-link message instead of the form)
+    return render_template("guest_join.html.jinja", event=event, code=code.upper(),
+                           form=GuestJoinForm())
+
+
+@main.route("/join/<code>/guest", methods=["POST"])
+@limiter.limit("10 per 15 minutes")
+def join_as_guest(code):
+    if current_user.is_authenticated:
+        return redirect(url_for("main.join_via_link", code=code))
+
+    event = Event.query.filter_by(code=code.upper()).first()
     if not event:
-        return redirect(url_for("main.home_page", join_error="Code not found. Double-check and try again."))
-    if not EventMember.query.filter_by(event_id=event.id, user_id=current_user.id).first():
-        db.session.add(EventMember(event_id=event.id, user_id=current_user.id))
-        db.session.commit()
+        return render_template("guest_join.html.jinja", event=None, code=code.upper(),
+                               form=GuestJoinForm())
+
+    form = GuestJoinForm()
+    if not form.validate_on_submit():
+        return render_template("guest_join.html.jinja", event=event, code=code.upper(),
+                               form=form, error="Please enter your name.")
+
+    guest = add_guest(_clean(form.display_name.data, 64))
+    # remember cookie keeps the same guest identity on this device for 30 days
+    login_user(guest, remember=True)
+    db.session.add(EventMember(event_id=event.id, user_id=guest.id))
+    db.session.commit()
     return redirect(url_for("main.event_heatmap", event_id=event.id))
 
 
@@ -227,6 +273,7 @@ def leave_event(event_id):
 # confirms and hits the "view code" button on the heatmap preview
 @main.route("/event/new", methods=["POST"])
 @login_required
+@full_account_required
 def create_event_post():
     event_type = request.form.get("type", "days")
     params = {
@@ -239,9 +286,10 @@ def create_event_post():
         params["to"]   = request.form.get("to",   "")
         return redirect(url_for("main.heatmap_days", **params))
     else:
-        params["days"]     = request.form.get("days", "0,1,2,3,4,5,6")
-        params["timeFrom"] = request.form.get("timeFrom", "09:00")
-        params["timeTo"]   = request.form.get("timeTo",   "17:00")
+        params["days"]        = request.form.get("days", "0,1,2,3,4,5,6")
+        params["timeFrom"]    = request.form.get("timeFrom", "09:00")
+        params["timeTo"]      = request.form.get("timeTo",   "17:00")
+        params["slotMinutes"] = request.form.get("slotMinutes", "30")
         return redirect(url_for("main.heatmap_times", **params))
 
 

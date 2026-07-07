@@ -1,7 +1,7 @@
 from app import db, limiter
 from app.blueprints import main
 from app.models import User
-from app.forms import LoginForm, RegisterForm, ProfileForm, ForgotPasswordForm, ResetPasswordForm
+from app.forms import LoginForm, RegisterForm, ProfileForm, ForgotPasswordForm, ResetPasswordForm, UpgradeAccountForm
 from app.functionality import add_user
 from app.routes.helpers import _clean, _is_safe_redirect_url
 import secrets
@@ -43,6 +43,8 @@ def _send_reset_email(to_email, reset_url):
 
 @main.route("/")
 def index():
+    if current_user.is_authenticated:
+        return redirect(url_for("main.home_page"))
     return redirect(url_for("main.login_page"))
 
 
@@ -69,6 +71,9 @@ def login_page():
 @main.route("/register", methods=["GET", "POST"])
 @limiter.limit("5 per 15 minutes")
 def register_page():
+    # guests already have an account row — upgrading keeps their event responses
+    if current_user.is_authenticated and current_user.is_guest:
+        return redirect(url_for("main.upgrade_page"))
     form = RegisterForm()
     next_url = request.form.get("next", "") or request.args.get("next", "")
     if form.validate_on_submit():
@@ -147,9 +152,39 @@ def logout():
     return redirect(url_for("main.login_page"))
 
 
+@main.route("/upgrade", methods=["GET", "POST"])
+@login_required
+@limiter.limit("5 per 15 minutes")
+def upgrade_page():
+    if not current_user.is_guest:
+        return redirect(url_for("main.home_page"))
+
+    form = UpgradeAccountForm()
+    if form.validate_on_submit():
+        username = form.username.data.strip()
+        email    = form.email.data.strip().lower()
+        if User.query.filter(User.username == username, User.id != current_user.id).first():
+            return render_template("upgrade.html.jinja", form=form, error="Username already taken.")
+        if User.query.filter(func.lower(User.email) == email, User.id != current_user.id).first():
+            return render_template("upgrade.html.jinja", form=form, error="Email already registered.")
+
+        current_user.username = username
+        current_user.email    = email
+        current_user.set_password(form.password.data)
+        current_user.is_guest = False
+        db.session.commit()
+        # re-issue the session + remember cookie for the now-full account
+        login_user(current_user, remember=True)
+        return redirect(url_for("main.home_page"))
+    return render_template("upgrade.html.jinja", form=form)
+
+
 @main.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile_page():
+    # guests set up credentials first — profile assumes email exists
+    if current_user.is_guest:
+        return redirect(url_for("main.upgrade_page"))
     form = ProfileForm(obj=current_user)
     if form.validate_on_submit():
         new_email = form.email.data.strip().lower()

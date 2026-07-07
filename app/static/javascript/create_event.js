@@ -18,6 +18,15 @@ let pickingEnd = false;
 // Selected week days (for Days of Week mode)
 const selectedDays = new Set();
 
+// Slot size for the time grid (week mode) — locked in at creation
+let slotMinutes = '30';
+
+function selectSlotSize(el) {
+  slotMinutes = el.dataset.minutes;
+  document.querySelectorAll('.slot-size-tab').forEach(b =>
+    b.classList.toggle('active', b === el));
+}
+
 // ── TYPE SWITCHING ──────────────────────────
 
 function selectType(type) {
@@ -222,13 +231,14 @@ function handleNext() {
       return;
     }
     submitToServer({
-      type:     'week',
-      name:     name,
-      location: document.getElementById('event-location').value.trim(),
-      details:  document.getElementById('event-details').value.trim(),
-      days:     Array.from(selectedDays).sort().join(','),
-      timeFrom: document.getElementById('time-from').value,
-      timeTo:   document.getElementById('time-to').value
+      type:        'week',
+      name:        name,
+      location:    document.getElementById('event-location').value.trim(),
+      details:     document.getElementById('event-details').value.trim(),
+      days:        Array.from(selectedDays).sort().join(','),
+      timeFrom:    document.getElementById('time-from').value,
+      timeTo:      document.getElementById('time-to').value,
+      slotMinutes: slotMinutes
     });
   }
 }

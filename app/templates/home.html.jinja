@@ -6,6 +6,12 @@
 <div class="home-page-wrap">
     {% include "snippets/header.html.jinja" %}
 
+        {% if current_user.is_guest %}
+        <div class="guest-banner">
+            👋 You're browsing as a guest — <a href="/upgrade">secure your account</a> to keep your events on any device.
+        </div>
+        {% endif %}
+
         <!-- NAV TABS -->
         <div class="home-nav-tabs">
             <button class="nav-tab active" onclick="switchTab(this, 'tab-events')">My Events</button>
@@ -174,7 +180,11 @@
 
         <!-- BOTTOM ACTIONS -->
         <div class="bottom-actions">
-            <button id="create-event-button" class="btn-primary" onclick="window.location.href='{{ create_event_url }}'">Create New Event +</button>
+            {% if current_user.is_guest %}
+                <button id="create-event-button" class="btn-primary" onclick="window.location.href='/upgrade'">Create a free account to make events</button>
+            {% else %}
+                <button id="create-event-button" class="btn-primary" onclick="window.location.href='{{ create_event_url }}'">Create New Event +</button>
+            {% endif %}
         </div>
 
 </div>

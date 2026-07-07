@@ -4,6 +4,14 @@ from wtforms.validators import DataRequired, Email, Length, EqualTo, Optional, V
 import re
 
 
+def _validate_password_strength(field):
+    pw = field.data or ""
+    if not re.search(r'[A-Z]', pw):
+        raise ValidationError("Password must contain at least one capital letter.")
+    if not re.search(r'[^A-Za-z0-9]', pw):
+        raise ValidationError("Password must contain at least one special character.")
+
+
 class LoginForm(FlaskForm):
     username = StringField("Username", validators=[DataRequired()])
     password = PasswordField("Password", validators=[DataRequired()])
@@ -20,11 +28,23 @@ class RegisterForm(FlaskForm):
     submit           = SubmitField("Register")
 
     def validate_password(self, field):
-        pw = field.data or ""
-        if not re.search(r'[A-Z]', pw):
-            raise ValidationError("Password must contain at least one capital letter.")
-        if not re.search(r'[^A-Za-z0-9]', pw):
-            raise ValidationError("Password must contain at least one special character.")
+        _validate_password_strength(field)
+
+
+class GuestJoinForm(FlaskForm):
+    display_name = StringField("Your name", validators=[DataRequired(), Length(min=1, max=64)])
+    submit       = SubmitField("Join")
+
+
+class UpgradeAccountForm(FlaskForm):
+    username         = StringField("Username",   validators=[DataRequired(), Length(min=3, max=64)])
+    email            = StringField("Email",      validators=[DataRequired(), Email()])
+    password         = PasswordField("Password", validators=[DataRequired(), Length(min=6)])
+    confirm_password = PasswordField("Confirm",  validators=[DataRequired(), EqualTo("password", message="Passwords must match.")])
+    submit           = SubmitField("Secure my account")
+
+    def validate_password(self, field):
+        _validate_password_strength(field)
 
 
 class ProfileForm(FlaskForm):
@@ -46,8 +66,4 @@ class ResetPasswordForm(FlaskForm):
     submit           = SubmitField("Reset Password")
 
     def validate_password(self, field):
-        pw = field.data or ""
-        if not re.search(r'[A-Z]', pw):
-            raise ValidationError("Password must contain at least one capital letter.")
-        if not re.search(r'[^A-Za-z0-9]', pw):
-            raise ValidationError("Password must contain at least one special character.")
+        _validate_password_strength(field)

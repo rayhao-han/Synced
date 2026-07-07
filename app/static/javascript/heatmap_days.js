@@ -102,6 +102,23 @@ function clearAll() {
   saveAvailability();
 }
 
+// Cap the calendar width on short viewports so the aspect-ratio cells never
+// push the grid below the fold (screenshot-able goal)
+function fitCalendar() {
+  const grid = document.querySelector('#calendar .day-grid');
+  if (!grid) return;
+  const viewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const available = viewportH - grid.getBoundingClientRect().top - 40;
+  const rows = Math.ceil((grid.children.length - 7) / 7); // minus dow headers
+  if (rows <= 0) return;
+  const gap = 4, dowH = 24;
+  const maxCell = Math.floor((available - dowH - gap * rows) / rows);
+  if (maxCell >= 24) {
+    grid.style.maxWidth = `${maxCell * 7 + gap * 6}px`;
+    grid.style.margin = '0 auto';
+  }
+}
+
 function render() {
   const container = document.getElementById('calendar');
   if (!container) return;
@@ -151,51 +168,61 @@ function render() {
     el.addEventListener('mouseenter', () => showPanel(el.dataset.key));
     el.addEventListener('mouseleave', clearPanel);
   });
+
+  fitCalendar();
+}
+
+function nextDayOf(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  const next = new Date(y, m - 1, d + 1);
+  return dateKey(next.getFullYear(), next.getMonth(), next.getDate());
 }
 
 function updatePopular() {
-  const valueEl = document.getElementById('popular-value');
-  const countEl = document.getElementById('popular-count');
+  const listEl = document.getElementById('top-times');
+  if (!listEl) return;
 
-  const entries = Object.entries(groupData).filter(([, v]) => v > 0);
+  // streak = consecutive calendar days with the SAME count
+  const entries = Object.entries(groupData)
+    .filter(([, v]) => v > 0)
+    .sort(([a], [b]) => a < b ? -1 : 1);
   if (entries.length === 0) {
-    valueEl.textContent = '—';
-    countEl.textContent = '';
+    listEl.innerHTML = `<li class="panel-empty">no responses yet</li>`;
     return;
   }
 
-  const maxCount = Math.max(...entries.map(([, v]) => v));
-
-  // all days tied at the max, sorted chronologically
-  const topDays = entries
-    .filter(([, v]) => v === maxCount)
-    .map(([k]) => k)
-    .sort();
-
-  // split into runs of consecutive calendar days
   const streaks = [];
-  let streak = [topDays[0]];
-  for (let i = 1; i < topDays.length; i++) {
-    const [y, m, d] = topDays[i - 1].split('-').map(Number);
-    const next = new Date(y, m - 1, d + 1);
-    const nextKey = dateKey(next.getFullYear(), next.getMonth(), next.getDate());
-    if (nextKey === topDays[i]) {
-      streak.push(topDays[i]);
+  let run = null;
+  for (const [k, v] of entries) {
+    if (run && nextDayOf(run.end) === k && v === run.count) {
+      run.end = k;
+      run.len++;
     } else {
-      streaks.push(streak);
-      streak = [topDays[i]];
+      if (run) streaks.push(run);
+      run = { start: k, end: k, count: v, len: 1 };
     }
   }
-  streaks.push(streak);
+  streaks.push(run);
 
-  // pick the longest streak; tie goes to the first
-  const best = streaks.reduce((a, b) => b.length > a.length ? b : a);
+  // rank: most people, then longest, then earliest
+  streaks.sort((a, b) =>
+    b.count - a.count ||
+    b.len - a.len ||
+    (a.start < b.start ? -1 : 1));
 
-  valueEl.textContent = best.length === 1
-    ? keyLabel(best[0])
-    : `${keyLabel(best[0])} → ${keyLabel(best[best.length - 1])}`;
-  countEl.textContent = `${maxCount} ${maxCount === 1 ? 'person' : 'people'}`;
+  listEl.innerHTML = streaks.slice(0, 3).map(st => {
+    const label = st.len === 1
+      ? keyLabel(st.start)
+      : `${keyLabel(st.start)} → ${keyLabel(st.end)}`;
+    return `<li>${label}<span class="tt-count">${st.count} ${st.count === 1 ? 'person' : 'people'}</span></li>`;
+  }).join('');
 }
+
+let fitTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(fitCalendar, 100);
+});
 
 document.addEventListener('DOMContentLoaded', () => {
   if (EVENT_ID) {

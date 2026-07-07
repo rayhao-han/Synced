@@ -56,10 +56,26 @@ function cellBackground(key) {
     : heatColor(groupData[key] || 0, participantCount);
 }
 
-async function loadAvailability() {
-  if (!EVENT_ID) return;
-  const res  = await fetch(`/event/${EVENT_ID}/availability`);
-  const data = await res.json();
+// bumped on every local save; poll responses fetched before a bump are stale
+let localVersion = 0;
+let saveInFlight = false;
+let pollInFlight = false;
+
+// times mode declares `isDragging`; days mode doesn't have a drag concept
+function modeIsDragging() {
+  return typeof isDragging !== 'undefined' && isDragging;
+}
+
+async function fetchAvailability() {
+  const res = await fetch(`/event/${EVENT_ID}/availability`);
+  return res.json();
+}
+
+function applyAvailability(data) {
+  for (const k of Object.keys(groupData))  delete groupData[k];
+  for (const k of Object.keys(peopleData)) delete peopleData[k];
+  for (const k of Object.keys(myData))     delete myData[k];
+
   participantCount  = data.participant_count || 0;
   userIsParticipant = data.my_slots.length > 0;
   if (!userIsParticipant) {
@@ -69,6 +85,14 @@ async function loadAvailability() {
   for (const key of data.my_slots)                        myData[key]    = true;
   for (const [k, v] of Object.entries(data.group_data))  groupData[k]   = v;
   for (const [k, v] of Object.entries(data.people_data)) peopleData[k]  = v;
+
+  // mode scripts can reset their local bookkeeping (times mode clears myPrev)
+  if (typeof onAvailabilityRefresh === 'function') onAvailabilityRefresh();
+}
+
+async function loadAvailability() {
+  if (!EVENT_ID) return;
+  applyAvailability(await fetchAvailability());
 
   // apply slots selected during create-flow (saved before redirect, before event had an ID)
   const pending = sessionStorage.getItem('pending_slots');
@@ -89,14 +113,50 @@ async function loadAvailability() {
   updatePopular();
 }
 
+// near-live updates: refresh group data every POLL_MS while the page is
+// visible, without ever clobbering an in-progress paint or unsaved change
+const POLL_MS = 10000;
+
+async function refreshAvailability() {
+  if (!EVENT_ID || document.hidden || modeIsDragging() || saveInFlight || pollInFlight) return;
+  pollInFlight = true;
+  const versionAtFetch = localVersion;
+  try {
+    const data = await fetchAvailability();
+    // discard if the user painted or a drag started while the request flew
+    if (versionAtFetch !== localVersion || modeIsDragging() || saveInFlight) return;
+    applyAvailability(data);
+    render();
+    updatePopular();
+  } catch (e) {
+    // transient network error — next tick will retry
+  } finally {
+    pollInFlight = false;
+  }
+}
+
 async function saveAvailability() {
   if (!EVENT_ID) return;
-  await fetch(`/event/${EVENT_ID}/availability`, {
-    method:  'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
-    body:    JSON.stringify({ slots: Object.keys(myData) })
-  });
+  localVersion++;
+  saveInFlight = true;
+  try {
+    await fetch(`/event/${EVENT_ID}/availability`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+      body:    JSON.stringify({ slots: Object.keys(myData) })
+    });
+  } finally {
+    saveInFlight = false;
+  }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (EVENT_ID) setInterval(refreshAvailability, POLL_MS);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshAvailability();
+});
 
 function toggleMyPicks() {
   myView = !myView;

@@ -176,6 +176,53 @@ body {
   margin: 0;
 }
 
+/* Guest mode — banner (home) + join/upgrade pages */
+.guest-banner {
+  margin: 0 24px 12px;
+  padding: 9px 16px;
+  background: var(--card);
+  border-radius: 10px;
+  font-family: var(--font);
+  font-size: 0.85rem;
+  color: var(--brown-mid);
+  text-align: center;
+}
+
+.guest-banner a {
+  color: var(--calender-dark-orange);
+  font-weight: 700;
+}
+
+.join-event-name {
+  font-family: var(--font);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--brown-dark);
+  text-align: center;
+  margin: -14px 0 18px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+.guest-alt {
+  margin-top: 18px;
+  font-family: var(--font);
+  font-size: 0.85rem;
+  color: var(--brown-dark);
+  text-align: center;
+}
+
+.guest-alt a {
+  color: var(--calender-dark-orange);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.guest-alt a:hover {
+  color: #ffffff;
+}
+
 /* Input field */
 .input-field {
   width: 100%;
@@ -1143,6 +1190,36 @@ body.create-event-page {
   flex: 1;
 }
 
+/* ── Slot size picker ── */
+.slot-size-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.slot-size-tab {
+  flex: 1;
+  padding: 10px 0;
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--white-soft);
+  border: 2px solid var(--card-dark);
+  border-radius: 8px;
+  color: var(--brown-mid);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.slot-size-tab:hover {
+  background: var(--card);
+}
+
+.slot-size-tab.active {
+  background: var(--brown-dark);
+  border-color: var(--brown-dark);
+  color: #fff;
+}
+
 /* ── Right column ── */
 .details-group {
   display: flex;
@@ -1858,6 +1935,8 @@ body.heatmap-days-page {
   display: grid;
   grid-template-columns: 60px repeat(7, 1fr);
   user-select: none;
+  /* painting must not scroll/zoom the page on touch */
+  touch-action: none;
 }
 
 .corner {
@@ -1877,15 +1956,20 @@ body.heatmap-days-page {
   color: var(--brown-mid);
   text-align: right;
   padding-right: 8px;
-  height: 24px;
+  height: var(--cell-h, 24px); /* set by fitGrid() so the grid fits one screen */
   display: flex;
   align-items: flex-start;
   padding-top: 2px;
   white-space: nowrap;
 }
 
+.time-grid.compact .time-label {
+  font-size: 9px;
+  padding-top: 0;
+}
+
 .cell {
-  height: 24px;
+  height: var(--cell-h, 24px);
   border: 0.5px solid rgba(122, 92, 0, 0.08);
   cursor: pointer;
 }
@@ -2001,6 +2085,40 @@ body.heatmap-days-page {
   color: white;
 }
 
+/* Top times — ranked list of best slots/days */
+.top-times-list {
+  list-style: decimal inside;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.top-times-list li {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brown-dark);
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.top-times-list .tt-count {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--brown-mid);
+  margin-left: 14px;
+}
+
+.top-times-list .panel-empty {
+  list-style: none;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--brown-mid);
+  font-style: italic;
+}
+
 /* Hover panel — fades in/out */
 .hover-panel {
   opacity: 0;
@@ -2055,6 +2173,7 @@ body.heatmap-days-page {
     max-width: 860px;
     margin: 0 auto;
     box-sizing: border-box;
+    padding: 14px 10px;
   }
 
   .side-panels {

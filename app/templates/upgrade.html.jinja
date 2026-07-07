@@ -1,0 +1,57 @@
+{% extends "base.html.jinja" %}
+{% block title %}Secure Your Account{% endblock %}
+{% block body_class %}login-page{% endblock %}
+
+{% block body %}
+<div class="login-container">
+    <div class="logo">
+        <svg width="36" height="36" viewBox="0 0 100 100"><use href="#synced-logo"/></svg> ynced
+    </div>
+
+    <p class="profile-subtitle">add a login to keep your events on any device</p>
+
+    {# id="resetForm" + field ids let this page reuse reset_password.js validation #}
+    <form id="resetForm" action="/upgrade" method="POST">
+        {{ form.hidden_tag() }}
+        <input name="username" class="input-field" type="text" maxlength="64"
+               placeholder="Choose a username:" autocomplete="username"
+               value="{{ form.username.data or '' }}" />
+        <input name="email" class="input-field" type="email" maxlength="120"
+               placeholder="Email:" autocomplete="email"
+               value="{{ form.email.data or '' }}" />
+        <input type="password" id="password" name="password" class="input-field"
+               placeholder="Password:" autocomplete="new-password" style="margin-bottom:10px;" />
+        <input type="password" id="confirmPassword" name="confirm_password" class="input-field"
+               placeholder="Confirm password:" autocomplete="new-password" />
+
+        <div class="pw-checklist" id="pw-checklist">
+            <div class="pw-check-item" id="check-length"><span class="pw-icon"></span>At least 6 characters</div>
+            <div class="pw-check-item" id="check-capital"><span class="pw-icon"></span>One capital letter</div>
+            <div class="pw-check-item" id="check-special"><span class="pw-icon"></span>One special character (!@#$% etc.)</div>
+        </div>
+
+        <div class="actions" style="justify-content:center;">
+            <button type="submit" class="btn">Secure my account</button>
+        </div>
+
+        {% if error %}
+            <p class="message error">{{ error }}</p>
+        {% endif %}
+        {% if form.errors %}
+            <p class="message error">
+                {% for field, errs in form.errors.items() %}{{ errs[0] }}{% endfor %}
+            </p>
+        {% endif %}
+
+        <p id="message" class="message"></p>
+    </form>
+
+    <p class="guest-alt">
+        <a href="/home">← Back to my events</a>
+    </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('static', filename='javascript/reset_password.js') }}"></script>
+{% endblock %}

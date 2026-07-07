@@ -10,9 +10,14 @@
             </button>
             <div class="user-dropdown" id="user-dropdown" role="menu">
                 <p class="dropdown-name">{{ current_user.first_name }} {{ current_user.last_name }}</p>
-                <p class="dropdown-detail">{{ current_user.email }}</p>
-                <p class="dropdown-detail">{{ current_user.phone_number or '—' }}</p>
-                <a href="/profile" class="dropdown-edit-btn">Edit profile</a>
+                {% if current_user.is_guest %}
+                    <p class="dropdown-detail">Guest account</p>
+                    <a href="/upgrade" class="dropdown-edit-btn">Secure account</a>
+                {% else %}
+                    <p class="dropdown-detail">{{ current_user.email }}</p>
+                    <p class="dropdown-detail">{{ current_user.phone_number or '—' }}</p>
+                    <a href="/profile" class="dropdown-edit-btn">Edit profile</a>
+                {% endif %}
             </div>
         </div>
         <form method="POST" action="/logout" style="display:inline;">

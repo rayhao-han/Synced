@@ -49,9 +49,10 @@
         {% endif %}
       </div>
       <div class="side-panel" id="popular-panel">
-        <p class="side-panel-label">most popular</p>
-        <p id="popular-value" class="side-panel-value">—</p>
-        <p id="popular-count" class="side-panel-sub"></p>
+        <p class="side-panel-label">{{ 'top times' if mode == 'times' else 'top days' }}</p>
+        <ol id="top-times" class="top-times-list">
+          <li class="panel-empty">no responses yet</li>
+        </ol>
       </div>
       <!-- event info panel — shows location + details if they were set -->
       {% if event.location or event.details %}
@@ -63,6 +64,13 @@
         {% if event.details %}
           <p class="side-panel-sub">{{ event.details }}</p>
         {% endif %}
+      </div>
+      {% endif %}
+      {% if current_user.is_guest %}
+      <div class="side-panel" id="guest-panel">
+        <p class="side-panel-label">guest mode</p>
+        <p class="side-panel-sub">Your picks are saved to this device.</p>
+        <a href="/upgrade" class="copy-btn" style="margin-top:8px;">Secure account →</a>
       </div>
       {% endif %}
       <div class="side-panel hover-panel" id="hover-panel">
@@ -86,6 +94,7 @@
     const EVENT_DAYS      = {{ event.days      | tojson }};
     const EVENT_TIME_FROM = {{ event.time_from | tojson }};
     const EVENT_TIME_TO   = {{ event.time_to   | tojson }};
+    const SLOT_MINUTES    = {{ event.slot_minutes | tojson }};
     {% else %}
     const EVENT_DATE_FROM = {{ event.from | tojson }};
     const EVENT_DATE_TO   = {{ event.to   | tojson }};

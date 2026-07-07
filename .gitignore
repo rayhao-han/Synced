@@ -25,3 +25,7 @@ app.db
 # Claude Code — never commit
 .claude/
 CLAUDE.md
+
+# Upgrade planning docs — local working files, never commit
+UPGRADE_PLAN.md
+thenextstep.md

@@ -18,6 +18,25 @@ def add_user(username, email, first_name, last_name, password):
 
     return user.id
 
+def add_guest(display_name):
+    """Creates a lightweight guest account — display name only, no credentials"""
+    while True:
+        username = f"guest-{secrets.token_hex(3)}"
+        if not User.query.filter_by(username=username).first():
+            break
+    guest = User(
+        username   = username,
+        email      = None,
+        first_name = display_name,
+        last_name  = "",
+        is_guest   = True,
+    )
+    db.session.add(guest)
+    db.session.commit()
+
+    return guest
+
+
 def generate_event_code():
     """Generates a 6-character code unique to the database"""
     code = ''
@@ -36,7 +55,8 @@ def add_event(
         event_type,
         date_range,
         days_of_week,
-        time_range
+        time_range,
+        slot_minutes=30
 ):
     """Adds an event with the following info into the database"""
     event = Event(
@@ -45,7 +65,8 @@ def add_event(
         name = name,
         location = location,
         details = details,
-        event_type = event_type
+        event_type = event_type,
+        slot_minutes = slot_minutes
     )
 
     if event_type == "days":
