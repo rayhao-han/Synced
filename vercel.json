@@ -19,6 +19,6 @@
     }
   ],
   "crons": [
-    { "path": "/admin/cleanup?token=REPLACE_WITH_CLEANUP_TOKEN", "schedule": "0 3 * * *" }
+    { "path": "/admin/cleanup?token=Ck5LERl-19jfdGtdtF-0xlGFtgvnyFUP", "schedule": "0 3 * * *" }
   ]
 }

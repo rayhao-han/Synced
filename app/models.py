@@ -14,6 +14,8 @@ class User(UserMixin, db.Model):
     chip_balance       = db.Column(db.Integer,  nullable=False, default=1000)
     leaderboard_opt_in = db.Column(db.Boolean, nullable=False, default=False)
     created_at    = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    reset_token         = db.Column(db.String(64), nullable=True, unique=True, index=True)
+    reset_token_expires = db.Column(db.DateTime(timezone=True), nullable=True)
 
     def set_password(self, password):
         self.password_hash = bcrypt.generate_password_hash(password).decode("utf-8")

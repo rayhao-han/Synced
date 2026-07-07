@@ -19,8 +19,15 @@
             <button type="submit" id="signinBtn" class="btn">Sign in</button>
         </div>
 
+        <p style="text-align:center;margin-top:10px;">
+            <a href="/forgot-password" class="btn" style="font-size:0.82rem;font-weight:400;opacity:0.7;">Forgot password?</a>
+        </p>
+
         {% if error %}
             <p class="message error">{{ error }}</p>
+        {% endif %}
+        {% if success %}
+            <p class="message">{{ success }}</p>
         {% endif %}
 
         <p id="message" class="message"></p>

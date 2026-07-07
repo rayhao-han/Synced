@@ -6,7 +6,7 @@
     <div class="topbar-user">
         <div class="user-dropdown-wrap" id="user-dropdown-wrap">
             <button class="topbar-username" id="user-menu-btn" type="button" aria-haspopup="true" aria-expanded="false">
-                {{ current_user.first_name }}
+                {{ current_user.username }}
             </button>
             <div class="user-dropdown" id="user-dropdown" role="menu">
                 <p class="dropdown-name">{{ current_user.first_name }} {{ current_user.last_name }}</p>

@@ -33,3 +33,21 @@ class ProfileForm(FlaskForm):
     email        = StringField("Email",        validators=[DataRequired(), Email()])
     phone_number = StringField("Phone",        validators=[Optional(), Length(max=20)])
     submit       = SubmitField("Save Changes")
+
+
+class ForgotPasswordForm(FlaskForm):
+    email  = StringField("Email", validators=[DataRequired(), Email()])
+    submit = SubmitField("Send reset link")
+
+
+class ResetPasswordForm(FlaskForm):
+    password         = PasswordField("New Password",  validators=[DataRequired(), Length(min=6)])
+    confirm_password = PasswordField("Confirm",       validators=[DataRequired(), EqualTo("password", message="Passwords must match.")])
+    submit           = SubmitField("Reset Password")
+
+    def validate_password(self, field):
+        pw = field.data or ""
+        if not re.search(r'[A-Z]', pw):
+            raise ValidationError("Password must contain at least one capital letter.")
+        if not re.search(r'[^A-Za-z0-9]', pw):
+            raise ValidationError("Password must contain at least one special character.")

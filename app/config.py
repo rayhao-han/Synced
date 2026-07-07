@@ -15,6 +15,8 @@ class Config:
     PERMANENT_SESSION_LIFETIME = timedelta(hours=24)
     MAX_CONTENT_LENGTH = 1 * 1024 * 1024  # 1 MB
     RATELIMIT_ENABLED = False  # disabled for local dev; re-enabled in DeploymentConfig
+    RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+    APP_BASE_URL   = os.environ.get("APP_BASE_URL", "http://localhost:5000")
 
 class DeploymentConfig(Config):
     RATELIMIT_ENABLED = True

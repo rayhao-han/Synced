@@ -1,7 +1,7 @@
 from app import db, limiter
 from app.blueprints import main
 from app.models import User, Event, EventMember, Availability
-from app.forms import LoginForm, RegisterForm, ProfileForm
+from app.forms import LoginForm, RegisterForm, ProfileForm, ForgotPasswordForm, ResetPasswordForm
 from app.functionality import add_user, add_event
 import secrets
 from flask import render_template, redirect, url_for, request, abort, jsonify, session, current_app
@@ -23,6 +23,34 @@ def _is_safe_redirect_url(target: str) -> bool:
     return test.scheme in ("http", "https") and ref.netloc == test.netloc
 
 _DAYS_RE = re.compile(r'^[0-6](,[0-6])*$')
+
+
+def _send_reset_email(to_email, reset_url):
+    import resend
+    resend.api_key = current_app.config["RESEND_API_KEY"]
+    resend.Emails.send({
+        "from": "Synced <noreply@syncedapp.au>",
+        "to": to_email,
+        "subject": "Reset your Synced password",
+        "html": f"""
+        <div style="background:#fef2dc;font-family:'Courier New',monospace;padding:40px;max-width:520px;margin:0 auto;border-radius:12px;">
+          <h1 style="color:#f68b26;font-size:1.8rem;margin:0 0 8px;">Synced</h1>
+          <p style="color:#5a2e00;font-size:1rem;line-height:1.6;margin:0 0 24px;">
+            Someone requested a password reset for your Synced account.
+            If that was you, click the button below. The link expires in 1 hour.
+          </p>
+          <a href="{reset_url}"
+             style="display:inline-block;padding:14px 28px;background:#f68b26;color:#fff;
+                    font-family:'Courier New',monospace;font-weight:700;font-size:1rem;
+                    border-radius:8px;text-decoration:none;">
+            Reset Password
+          </a>
+          <p style="color:#8a6030;font-size:0.82rem;margin-top:24px;">
+            If you didn't request this, you can ignore this email. Your password won't change.
+          </p>
+        </div>
+        """,
+    })
 
 
 @main.route("/")
@@ -81,6 +109,45 @@ def register_page():
             return redirect(next_url)
         return redirect(url_for("main.home_page"))
     return render_template("register.html.jinja", form=form, next_url=next_url)
+
+
+@main.route("/forgot-password", methods=["GET", "POST"])
+@limiter.limit("3 per hour")
+def forgot_password():
+    form = ForgotPasswordForm()
+    if form.validate_on_submit():
+        user = User.query.filter_by(email=form.email.data.strip().lower()).first()
+        if user:
+            token = secrets.token_urlsafe(32)
+            user.reset_token = token
+            user.reset_token_expires = datetime.now(timezone.utc) + timedelta(hours=1)
+            db.session.commit()
+            reset_url = current_app.config["APP_BASE_URL"] + url_for("main.reset_password", token=token)
+            try:
+                _send_reset_email(user.email, reset_url)
+            except Exception:
+                pass
+        return render_template("forgot_password.html.jinja", form=ForgotPasswordForm(),
+                               success="If that email is registered, we've sent a reset link.")
+    return render_template("forgot_password.html.jinja", form=form)
+
+
+@main.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    user = User.query.filter_by(reset_token=token).first()
+    if not user or not user.reset_token_expires or \
+            user.reset_token_expires < datetime.now(timezone.utc):
+        return render_template("forgot_password.html.jinja", form=ForgotPasswordForm(),
+                               error="That reset link is invalid or has expired. Request a new one.")
+    form = ResetPasswordForm()
+    if form.validate_on_submit():
+        user.set_password(form.password.data)
+        user.reset_token = None
+        user.reset_token_expires = None
+        db.session.commit()
+        return render_template("login.html.jinja", form=LoginForm(), next_url="",
+                               success="Password reset! Sign in with your new password.")
+    return render_template("reset_password.html.jinja", form=form, token=token)
 
 
 @main.route("/logout", methods=["POST"])
@@ -420,7 +487,7 @@ def blackjack_leaderboard():
              .order_by(User.chip_balance.desc())
              .limit(20).all())
     return jsonify(
-        entries=[{"name": u.first_name, "chips": u.chip_balance, "you": u.id == current_user.id}
+        entries=[{"name": u.username, "chips": u.chip_balance, "you": u.id == current_user.id}
                  for u in users],
         opted_in=current_user.leaderboard_opt_in
     )

@@ -24,3 +24,4 @@ app.db
 
 # Claude Code — never commit
 .claude/
+CLAUDE.md

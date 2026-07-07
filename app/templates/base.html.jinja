@@ -153,9 +153,9 @@
               } catch (err) {}
             });
 
-            // Show on form submissions
-            document.addEventListener('submit', function () {
-              window.showPageLoader();
+            // Show on form submissions (only if not blocked by client-side validation)
+            document.addEventListener('submit', function (e) {
+              if (!e.defaultPrevented) window.showPageLoader();
             });
 
             // Hide when page is shown (covers bfcache restores too)
