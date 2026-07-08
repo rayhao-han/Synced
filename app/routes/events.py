@@ -1,11 +1,13 @@
 from app import db, limiter
 from app.blueprints import main
-from app.models import Event, EventMember
+from app.models import Event, EventMember, User
 from app.forms import GuestJoinForm
-from app.functionality import add_event, add_guest
+from app.functionality import add_event, add_guest, notify, finalize_event
+from app.calendar_export import final_payload, final_display, gcal_url, ics_content
+from app.emailing import send_finalize_email
 from app.routes.helpers import _clean, _DAYS_RE, full_account_required
 import secrets
-from flask import render_template, redirect, url_for, request, abort, session
+from flask import render_template, redirect, url_for, request, abort, session, jsonify, Response, current_app
 from flask_login import login_required, login_user, current_user, fresh_login_required
 from sqlalchemy.orm import joinedload
 from sqlalchemy import func
@@ -35,9 +37,13 @@ def home_page():
         )
         member_counts = {row.event_id: row.cnt for row in rows}
 
+    # locked-in display text for finalized events (home card sub-line)
+    finals = {e.id: final_display(e) for e in events if e.finalized_at}
+
     join_error = request.args.get("join_error")
     create_event_url = url_for("main.create_event")
-    return render_template("home.html.jinja", events=events, member_counts=member_counts, join_error=join_error, create_event_url=create_event_url)
+    return render_template("home.html.jinja", events=events, member_counts=member_counts,
+                           finals=finals, join_error=join_error, create_event_url=create_event_url)
 
 
 @main.route("/event")
@@ -106,7 +112,8 @@ def event_heatmap(event_id):
             "details":  event.details  or "",
         }
         return render_template("heatmap.html.jinja", mode="days",
-                               event=event_data, is_owner=is_owner, event_id=event.id)
+                               event=event_data, is_owner=is_owner, event_id=event.id,
+                               final=final_payload(event))
     else:
         event_data = {
             "name":         event.name,
@@ -118,7 +125,84 @@ def event_heatmap(event_id):
             "details":      event.details  or "",
         }
         return render_template("heatmap.html.jinja", mode="times",
-                               event=event_data, is_owner=is_owner, event_id=event.id)
+                               event=event_data, is_owner=is_owner, event_id=event.id,
+                               final=final_payload(event))
+
+
+_ALLOWED_DURATIONS = (30, 60, 90, 120, 180)
+
+
+@main.route("/event/<int:event_id>/finalize", methods=["POST"])
+@login_required
+def finalize(event_id):
+    event = Event.query.get_or_404(event_id)
+    if event.organizer_id != current_user.id:
+        abort(403)
+
+    data = request.get_json(silent=True) or {}
+    slot_key = str(data.get("slot_key") or "").strip()[:20]
+
+    if not slot_key:
+        # unfinalize — organizer changed their mind
+        event.final_slot_key = None
+        event.final_duration_minutes = None
+        event.finalized_at = None
+        db.session.commit()
+        return jsonify(ok=True, final=None)
+
+    duration = data.get("duration_minutes")
+    if event.event_type == "days":
+        try:
+            picked = date.fromisoformat(slot_key)
+        except ValueError:
+            abort(400)
+        if event.date_from and event.date_to and not (event.date_from <= picked <= event.date_to):
+            abort(400)
+        duration = None
+    else:
+        # times grids: "dayIndex-absoluteSlot" at this event's granularity
+        parts = slot_key.split("-")
+        if len(parts) != 2 or not all(p.isdigit() for p in parts):
+            abort(400)
+        day_idx, slot = int(parts[0]), int(parts[1])
+        allowed_days = [int(d) for d in (event.days_of_week or "").split(",") if d != ""]
+        start_slot = (event.time_from.hour * 60 + event.time_from.minute) // event.slot_minutes
+        end_slot   = (event.time_to.hour   * 60 + event.time_to.minute)   // event.slot_minutes
+        if day_idx not in allowed_days or not (start_slot <= slot < end_slot):
+            abort(400)
+        if duration not in _ALLOWED_DURATIONS:
+            abort(400)
+
+    finalize_event(event, slot_key, duration)
+    db.session.commit()
+
+    # emails after the commit — a send failure must never roll back the finalize
+    recipients = (User.query.join(EventMember, EventMember.user_id == User.id)
+                  .filter(EventMember.event_id == event.id,
+                          User.email.isnot(None),
+                          User.id != current_user.id).all())
+    display   = final_display(event)
+    g_url     = gcal_url(event)
+    event_url = current_app.config["APP_BASE_URL"] + url_for("main.event_heatmap", event_id=event.id)
+    for r in recipients:
+        try:
+            send_finalize_email(r.email, event, display, g_url, event_url)
+        except Exception:
+            current_app.logger.exception("Finalize email failed to send")
+
+    return jsonify(ok=True, final=final_payload(event))
+
+
+@main.route("/event/<int:event_id>/final.ics")
+@login_required
+def event_final_ics(event_id):
+    event = Event.query.get_or_404(event_id)
+    if not EventMember.query.filter_by(event_id=event_id, user_id=current_user.id).first():
+        abort(403)
+    if not event.finalized_at or not event.final_slot_key:
+        abort(404)
+    return Response(ics_content(event), mimetype="text/calendar",
+                    headers={"Content-Disposition": f"attachment; filename={event.code}.ics"})
 
 
 # generates a unique event code and creates the event in the DB
@@ -202,6 +286,9 @@ def join_via_link(code):
             return redirect(url_for("main.home_page", join_error="Code not found. Double-check and try again."))
         if not EventMember.query.filter_by(event_id=event.id, user_id=current_user.id).first():
             db.session.add(EventMember(event_id=event.id, user_id=current_user.id))
+            if event.organizer_id != current_user.id:
+                notify([event.organizer_id], f"{current_user.first_name} joined {event.name}",
+                       url=f"/event/{event.id}/heatmap", event_id=event.id)
             db.session.commit()
         return redirect(url_for("main.event_heatmap", event_id=event.id))
 
@@ -231,6 +318,8 @@ def join_as_guest(code):
     # remember cookie keeps the same guest identity on this device for 30 days
     login_user(guest, remember=True)
     db.session.add(EventMember(event_id=event.id, user_id=guest.id))
+    notify([event.organizer_id], f"{guest.first_name} joined {event.name}",
+           url=f"/event/{event.id}/heatmap", event_id=event.id)
     db.session.commit()
     return redirect(url_for("main.event_heatmap", event_id=event.id))
 
@@ -309,6 +398,9 @@ def join_event():
     ).first()
     if not already_member:
         db.session.add(EventMember(event_id=event.id, user_id=current_user.id))
+        if event.organizer_id != current_user.id:
+            notify([event.organizer_id], f"{current_user.first_name} joined {event.name}",
+                   url=f"/event/{event.id}/heatmap", event_id=event.id)
         db.session.commit()
 
     return redirect(url_for("main.event_heatmap", event_id=event.id))

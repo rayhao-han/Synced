@@ -12,15 +12,8 @@ from datetime import datetime, timezone, timedelta
 
 
 def _send_reset_email(to_email, reset_url):
-    import resend
-    if not current_app.config["RESEND_API_KEY"]:
-        raise RuntimeError("RESEND_API_KEY is not configured")
-    resend.api_key = current_app.config["RESEND_API_KEY"]
-    resend.Emails.send({
-        "from": "Synced <noreply@syncedapp.au>",
-        "to": to_email,
-        "subject": "Reset your Synced password",
-        "html": f"""
+    from app.emailing import send_email
+    send_email(to_email, "Reset your Synced password", f"""
         <div style="background:#fef2dc;font-family:'Courier New',monospace;padding:40px;max-width:520px;margin:0 auto;border-radius:12px;">
           <h1 style="color:#f68b26;font-size:1.8rem;margin:0 0 8px;">Synced</h1>
           <p style="color:#5a2e00;font-size:1rem;line-height:1.6;margin:0 0 24px;">
@@ -37,8 +30,7 @@ def _send_reset_email(to_email, reset_url):
             If you didn't request this, you can ignore this email. Your password won't change.
           </p>
         </div>
-        """,
-    })
+        """)
 
 
 @main.route("/")

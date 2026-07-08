@@ -3,6 +3,9 @@
 {% block body_class %}{{ 'heatmap-times-page' if mode == 'times' else 'heatmap-days-page' }}{% endblock %}
 
 {% block body %}
+  {% set bell_floating = true %}
+  {% include "snippets/notifications.html.jinja" %}
+
   <div class="header">
     <h1 class="header-title">Create Event</h1>
     <div class="steps">
@@ -22,6 +25,18 @@
       </div>
     </div>
     <div class="event-label">📅 {{ event.name }}</div>
+  </div>
+
+  <!-- locked-in banner — server-rendered when finalized, live-updated by the poll -->
+  <div id="final-banner" class="final-banner{% if not final %} hidden{% endif %}">
+    <span class="final-banner-text">📌 Locked in: <strong id="final-display">{{ final.display if final else '' }}</strong></span>
+    <span class="final-banner-actions">
+      <a id="final-gcal" class="final-link" target="_blank" rel="noopener" href="{{ final.gcal_url if final else '#' }}">Google Calendar</a>
+      <a id="final-ics" class="final-link" href="{{ final.ics_url if final else '#' }}">.ics</a>
+      {% if is_owner and event_id %}
+        <button id="unfinalize-btn" class="final-undo" type="button">undo</button>
+      {% endif %}
+    </span>
   </div>
 
   <div class="content">
@@ -48,6 +63,25 @@
           <a href="/home" class="copy-btn">Done</a>
         {% endif %}
       </div>
+      {% if is_owner and event_id %}
+      <div class="side-panel" id="finalize-panel">
+        <p class="side-panel-label">finalize</p>
+        <button id="finalize-btn" class="copy-btn" type="button">📌 Pick final {{ 'time' if mode == 'times' else 'day' }}</button>
+        <div id="finalize-confirm" class="hidden">
+          <p id="finalize-chosen" class="side-panel-value"></p>
+          {% if mode == 'times' %}
+          <select id="finalize-duration" class="finalize-duration">
+            <option value="30">30 min</option>
+            <option value="60" selected>1 hour</option>
+            <option value="90">1.5 hours</option>
+            <option value="120">2 hours</option>
+            <option value="180">3 hours</option>
+          </select>
+          {% endif %}
+          <button id="finalize-confirm-btn" class="copy-btn" type="button">Confirm ✓</button>
+        </div>
+      </div>
+      {% endif %}
       <div class="side-panel" id="popular-panel">
         <p class="side-panel-label">{{ 'top times' if mode == 'times' else 'top days' }}</p>
         <ol id="top-times" class="top-times-list">
@@ -102,4 +136,7 @@
   </script>
   <script src="{{ url_for('static', filename='javascript/heatmap_core.js') }}"></script>
   <script src="{{ url_for('static', filename='javascript/heatmap_' + ('times' if mode == 'times' else 'days') + '.js') }}"></script>
+  {% if is_owner and event_id %}
+  <script src="{{ url_for('static', filename='javascript/heatmap_finalize.js') }}"></script>
+  {% endif %}
 {% endblock %}

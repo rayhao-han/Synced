@@ -1,6 +1,7 @@
 from app import db
 from app.blueprints import main
 from app.models import User, Event, EventMember, Availability
+from app.calendar_export import final_payload
 from flask import request, abort, jsonify
 from flask_login import login_required, current_user
 from datetime import datetime, timezone
@@ -12,7 +13,8 @@ def get_availability(event_id):
     if not EventMember.query.filter_by(event_id=event_id, user_id=current_user.id).first():
         abort(403)
 
-    rows        = Availability.query.filter_by(event_id=event_id).all()
+    event = Event.query.get_or_404(event_id)
+    rows  = Availability.query.filter_by(event_id=event_id).all()
     my_slots    = [r.slot_key for r in rows if r.user_id == current_user.id]
     group_data  = {}
     people_data = {}
@@ -33,7 +35,9 @@ def get_availability(event_id):
             bucket.append(display)
 
     participant_count = len({r.user_id for r in rows})
-    return jsonify(my_slots=my_slots, group_data=group_data, people_data=people_data, participant_count=participant_count)
+    # `final` rides along so open heatmap pages live-update the locked-in banner
+    return jsonify(my_slots=my_slots, group_data=group_data, people_data=people_data,
+                   participant_count=participant_count, final=final_payload(event))
 
 
 @main.route("/event/<int:event_id>/availability", methods=["POST"])

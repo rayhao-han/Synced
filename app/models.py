@@ -56,6 +56,12 @@ class Event(db.Model):
     # events were painted at 15-minute slots (migration backfills 15)
     slot_minutes = db.Column(db.Integer, nullable=False, default=30)
 
+    # set when the organizer locks in the final time — final_slot_key uses the
+    # same format as availability keys, so it's interpreted with slot_minutes
+    final_slot_key         = db.Column(db.String(20), nullable=True)
+    final_duration_minutes = db.Column(db.Integer, nullable=True)  # times grids only
+    finalized_at           = db.Column(db.DateTime(timezone=True), nullable=True)
+
     created_at        = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     last_activity_at  = db.Column(db.DateTime(timezone=True), nullable=True)
 
@@ -67,6 +73,9 @@ class Event(db.Model):
 
     # selected heatmap slots — deleting the event wipes these too
     availabilities = db.relationship('Availability', backref='event', cascade='all, delete-orphan')
+
+    # in-app notifications about this event — cleaned up with the event
+    notifications  = db.relationship('Notification', backref='event', cascade='all, delete-orphan')
 
     def __repr__(self):
         return f"<Event {self.code} '{self.name}'>"
@@ -87,6 +96,22 @@ class EventMember(db.Model):
 
     def __repr__(self):
         return f"<EventMember event={self.event_id} user={self.user_id}>"
+
+
+class Notification(db.Model):
+    # one row per user per notification — rendered in the bell dropdown
+    id         = db.Column(db.Integer, primary_key=True)
+    user_id    = db.Column(db.Integer, db.ForeignKey('user.id'),  nullable=False)
+    event_id   = db.Column(db.Integer, db.ForeignKey('event.id'), nullable=True)
+    message    = db.Column(db.String(255), nullable=False)
+    url        = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    read_at    = db.Column(db.DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (db.Index('ix_notification_user_id', 'user_id'),)
+
+    def __repr__(self):
+        return f"<Notification user={self.user_id} '{self.message[:30]}'>"
 
 
 class Availability(db.Model):

@@ -58,6 +58,12 @@ function toggleDay(el) {
   const k = el.dataset.key;
   if (el.dataset.inrange !== 'true') return;
 
+  // owner is picking the final day — route the click to the finalize panel
+  if (typeof finalizePicking !== 'undefined' && finalizePicking) {
+    finalizeSelect(k);
+    return;
+  }
+
   if (myData[k]) {
     delete myData[k];
     groupData[k] = Math.max(0, (groupData[k] || 0) - 1);

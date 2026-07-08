@@ -4,6 +4,7 @@
         <span class="home-wordmark">Synced</span>
     </div>
     <div class="topbar-user">
+        {% include "snippets/notifications.html.jinja" %}
         <div class="user-dropdown-wrap" id="user-dropdown-wrap">
             <button class="topbar-username" id="user-menu-btn" type="button" aria-haspopup="true" aria-expanded="false">
                 {{ current_user.username }}

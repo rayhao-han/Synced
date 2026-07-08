@@ -88,6 +88,22 @@ function applyAvailability(data) {
 
   // mode scripts can reset their local bookkeeping (times mode clears myPrev)
   if (typeof onAvailabilityRefresh === 'function') onAvailabilityRefresh();
+
+  // the locked-in banner rides along with availability data
+  updateFinalBanner(data.final || null);
+}
+
+function updateFinalBanner(final) {
+  const banner = document.getElementById('final-banner');
+  if (!banner) return;
+  if (!final) {
+    banner.classList.add('hidden');
+    return;
+  }
+  document.getElementById('final-display').textContent = final.display;
+  document.getElementById('final-gcal').href = final.gcal_url;
+  document.getElementById('final-ics').href  = final.ics_url;
+  banner.classList.remove('hidden');
 }
 
 async function loadAvailability() {

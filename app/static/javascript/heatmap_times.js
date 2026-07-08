@@ -184,6 +184,11 @@ function initListeners() {
   container.addEventListener('pointerdown', e => {
     const key = e.target.dataset && e.target.dataset.key;
     if (!key) return;
+    // owner is picking the final slot — route the click to the finalize panel
+    if (typeof finalizePicking !== 'undefined' && finalizePicking) {
+      finalizeSelect(key);
+      return;
+    }
     e.preventDefault();
     isDragging  = true;
     dragIntent  = myData[key] ? 'remove' : 'add';
