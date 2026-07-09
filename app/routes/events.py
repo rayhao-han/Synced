@@ -2,7 +2,7 @@ from app import db, limiter
 from app.blueprints import main
 from app.models import Event, EventMember, User
 from app.forms import GuestJoinForm
-from app.functionality import add_event, add_guest, notify, finalize_event
+from app.functionality import add_event, add_guest, notify, finalize_event, generate_event_code
 from app.calendar_export import final_payload, final_display, gcal_url, ics_content
 from app.emailing import send_finalize_email
 from app.routes.helpers import _clean, _DAYS_RE, full_account_required
@@ -69,6 +69,7 @@ def heatmap_times():
         "time_from":    request.args.get("timeFrom", "09:00"),
         "time_to":      request.args.get("timeTo", "17:00"),
         "slot_minutes": int(slot_minutes),
+        "day_label":    None,
         "location":     _clean(request.args.get("location", ""), 200),
         "details":      _clean(request.args.get("details", ""), 1000),
     })
@@ -113,20 +114,42 @@ def event_heatmap(event_id):
         }
         return render_template("heatmap.html.jinja", mode="days",
                                event=event_data, is_owner=is_owner, event_id=event.id,
-                               final=final_payload(event))
+                               final=final_payload(event),
+                               zoom_child=event.children[0] if event.children else None)
     else:
+        # 'week' and 'day_times' both render the times grid; day_times pins the
+        # single column's header to the concrete date
+        day_label = None
+        if event.event_type == 'day_times' and event.date_from:
+            day_label = f"{event.date_from:%a %b} {event.date_from.day}"
         event_data = {
             "name":         event.name,
             "days":         event.days_of_week or "0,1,2,3,4,5,6",
             "time_from":    event.time_from.strftime("%H:%M") if event.time_from else "09:00",
             "time_to":      event.time_to.strftime("%H:%M")   if event.time_to   else "17:00",
             "slot_minutes": event.slot_minutes,
+            "day_label":    day_label,
             "location":     event.location or "",
             "details":      event.details  or "",
         }
         return render_template("heatmap.html.jinja", mode="times",
                                event=event_data, is_owner=is_owner, event_id=event.id,
-                               final=final_payload(event))
+                               final=final_payload(event), parent_event=event.parent)
+
+
+def _add_membership(event, user_id):
+    """Adds the user to the event AND its linked parent/children so zoom
+    rosters stay in sync. Returns True if newly added to the given event."""
+    family = [event] + list(event.children)
+    if event.parent:
+        family.append(event.parent)
+    newly = False
+    for e in family:
+        if not EventMember.query.filter_by(event_id=e.id, user_id=user_id).first():
+            db.session.add(EventMember(event_id=e.id, user_id=user_id))
+            if e.id == event.id:
+                newly = True
+    return newly
 
 
 _ALLOWED_DURATIONS = (30, 60, 90, 120, 180)
@@ -191,6 +214,62 @@ def finalize(event_id):
             current_app.logger.exception("Finalize email failed to send")
 
     return jsonify(ok=True, final=final_payload(event))
+
+
+@main.route("/event/<int:event_id>/zoom", methods=["POST"])
+@login_required
+def zoom_event(event_id):
+    """Creates a day_times child: a time grid for the finalized day of a
+    days-mode event. Members are carried over and notified."""
+    parent = Event.query.get_or_404(event_id)
+    if parent.organizer_id != current_user.id:
+        abort(403)
+    if parent.event_type != "days" or not parent.finalized_at or not parent.final_slot_key:
+        abort(400)
+    if parent.children:
+        # one time-finder per event — just go there
+        return redirect(url_for("main.event_heatmap", event_id=parent.children[0].id))
+
+    try:
+        picked_date = date.fromisoformat(parent.final_slot_key)
+        time_from = time.fromisoformat(request.form.get("timeFrom", "09:00"))
+        time_to   = time.fromisoformat(request.form.get("timeTo",   "21:00"))
+        raw_slot_minutes = request.form.get("slotMinutes", "30")
+        if raw_slot_minutes not in ("15", "30", "60") or time_from >= time_to:
+            abort(400)
+    except ValueError:
+        abort(400)
+
+    child = Event(
+        organizer_id    = parent.organizer_id,
+        code            = generate_event_code(),
+        name            = parent.name,
+        location        = parent.location,
+        details         = parent.details,
+        event_type      = "day_times",
+        date_from       = picked_date,
+        date_to         = picked_date,
+        # the concrete date's weekday (Mon=0) — keeps "d-slot" keys and the
+        # finalize validation working unchanged
+        days_of_week    = str(picked_date.weekday()),
+        time_from       = time_from,
+        time_to         = time_to,
+        slot_minutes    = int(raw_slot_minutes),
+        parent_event_id = parent.id,
+    )
+    db.session.add(child)
+    db.session.flush()  # need child.id for memberships + notification url
+
+    member_ids = [m.user_id for m in parent.members]
+    for uid in member_ids:
+        db.session.add(EventMember(event_id=child.id, user_id=uid))
+
+    day_disp = f"{picked_date:%a, %b} {picked_date.day}"
+    notify([uid for uid in member_ids if uid != current_user.id],
+           f"⏰ {parent.name}: finding a time for {day_disp} — mark your times",
+           url=f"/event/{child.id}/heatmap", event_id=child.id)
+    db.session.commit()
+    return redirect(url_for("main.event_heatmap", event_id=child.id))
 
 
 @main.route("/event/<int:event_id>/final.ics")
@@ -284,8 +363,7 @@ def join_via_link(code):
     if current_user.is_authenticated:
         if not event:
             return redirect(url_for("main.home_page", join_error="Code not found. Double-check and try again."))
-        if not EventMember.query.filter_by(event_id=event.id, user_id=current_user.id).first():
-            db.session.add(EventMember(event_id=event.id, user_id=current_user.id))
+        if _add_membership(event, current_user.id):
             if event.organizer_id != current_user.id:
                 notify([event.organizer_id], f"{current_user.first_name} joined {event.name}",
                        url=f"/event/{event.id}/heatmap", event_id=event.id)
@@ -317,7 +395,7 @@ def join_as_guest(code):
     guest = add_guest(_clean(form.display_name.data, 64))
     # remember cookie keeps the same guest identity on this device for 30 days
     login_user(guest, remember=True)
-    db.session.add(EventMember(event_id=event.id, user_id=guest.id))
+    _add_membership(event, guest.id)
     notify([event.organizer_id], f"{guest.first_name} joined {event.name}",
            url=f"/event/{event.id}/heatmap", event_id=event.id)
     db.session.commit()
@@ -392,12 +470,7 @@ def join_event():
     if not event:
         return redirect(url_for("main.home_page", join_error="Code not found. Double-check and try again."))
 
-    # only insert a new membership if they're not already in
-    already_member = EventMember.query.filter_by(
-        event_id=event.id, user_id=current_user.id
-    ).first()
-    if not already_member:
-        db.session.add(EventMember(event_id=event.id, user_id=current_user.id))
+    if _add_membership(event, current_user.id):
         if event.organizer_id != current_user.id:
             notify([event.organizer_id], f"{current_user.first_name} joined {event.name}",
                    url=f"/event/{event.id}/heatmap", event_id=event.id)

@@ -345,6 +345,64 @@ a.notif-msg:hover {
   text-decoration: underline;
 }
 
+/* Zoom (day → time) launcher + parent backlink */
+.parent-link {
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brown-mid);
+  text-decoration: none;
+}
+
+.parent-link:hover {
+  color: var(--calender-dark-orange);
+}
+
+.zoom-toggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.zoom-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 16px 4px;
+  padding: 10px 16px;
+  background: var(--card);
+  border-radius: var(--radius);
+  font-family: var(--font);
+  font-size: 12px;
+  color: var(--brown-mid);
+}
+
+@media (min-width: 700px) {
+  .zoom-form {
+    max-width: 720px;
+    margin: 8px auto 4px;
+  }
+}
+
+.zoom-form input[type="time"],
+.zoom-form select {
+  font-family: var(--font);
+  font-size: 12px;
+  padding: 5px 8px;
+  border: 1.5px solid var(--card-dark);
+  border-radius: 6px;
+  background: var(--white-soft);
+  color: var(--brown-dark);
+}
+
+.zoom-form .zoom-go {
+  width: auto;
+  padding: 5px 14px;
+}
+
 /* Finalize picker (owner side panel) */
 .finalize-duration {
   width: 100%;

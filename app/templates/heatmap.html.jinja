@@ -25,6 +25,9 @@
       </div>
     </div>
     <div class="event-label">📅 {{ event.name }}</div>
+    {% if parent_event %}
+      <a class="parent-link" href="/event/{{ parent_event.id }}/heatmap">↑ back to the day vote</a>
+    {% endif %}
   </div>
 
   <!-- locked-in banner — server-rendered when finalized, live-updated by the poll -->
@@ -33,11 +36,35 @@
     <span class="final-banner-actions">
       <a id="final-gcal" class="final-link" target="_blank" rel="noopener" href="{{ final.gcal_url if final else '#' }}">Google Calendar</a>
       <a id="final-ics" class="final-link" href="{{ final.ics_url if final else '#' }}">.ics</a>
+      {% if mode == 'days' and event_id %}
+        {% if zoom_child %}
+          <a class="final-link" href="/event/{{ zoom_child.id }}/heatmap">⏰ Time vote →</a>
+        {% elif is_owner %}
+          <button id="zoom-btn" class="final-link zoom-toggle" type="button">⏰ Find a time ↓</button>
+        {% endif %}
+      {% endif %}
       {% if is_owner and event_id %}
         <button id="unfinalize-btn" class="final-undo" type="button">undo</button>
       {% endif %}
     </span>
   </div>
+
+  {% if mode == 'days' and is_owner and event_id and not zoom_child %}
+  <!-- zoom launcher — creates the day_times child for the finalized day -->
+  <form id="zoom-form" class="zoom-form hidden" method="POST" action="/event/{{ event_id }}/zoom">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <span>find a time between</span>
+    <input type="time" name="timeFrom" value="09:00">
+    <span>and</span>
+    <input type="time" name="timeTo" value="21:00">
+    <select name="slotMinutes">
+      <option value="15">15 min slots</option>
+      <option value="30" selected>30 min slots</option>
+      <option value="60">1 hour slots</option>
+    </select>
+    <button type="submit" class="copy-btn zoom-go">Start ⏰</button>
+  </form>
+  {% endif %}
 
   <div class="content">
     <div class="calendar-card">
@@ -129,6 +156,7 @@
     const EVENT_TIME_FROM = {{ event.time_from | tojson }};
     const EVENT_TIME_TO   = {{ event.time_to   | tojson }};
     const SLOT_MINUTES    = {{ event.slot_minutes | tojson }};
+    const DAY_LABEL_OVERRIDE = {{ event.day_label | tojson }};
     {% else %}
     const EVENT_DATE_FROM = {{ event.from | tojson }};
     const EVENT_DATE_TO   = {{ event.to   | tojson }};

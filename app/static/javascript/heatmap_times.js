@@ -4,7 +4,13 @@ const ALL_DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 
 // Parse active days from template-injected EVENT_DAYS (e.g. "0,2,4")
 const ACTIVE_DAYS = EVENT_DAYS.split(',').map(Number).filter(n => n >= 0 && n <= 6);
-const DAY_NAMES   = ACTIVE_DAYS.map(i => ALL_DAY_NAMES[i]);
+
+// day_times zoom children pin their single column to a concrete date label
+function dayName(i) {
+  return (typeof DAY_LABEL_OVERRIDE !== 'undefined' && DAY_LABEL_OVERRIDE)
+    ? DAY_LABEL_OVERRIDE : ALL_DAY_NAMES[i];
+}
+const DAY_NAMES = ACTIVE_DAYS.map(dayName);
 
 // Parse time range from template-injected EVENT_TIME_FROM / EVENT_TIME_TO
 function parseHour(timeStr) { return parseInt(timeStr.split(':')[0], 10); }
@@ -58,7 +64,7 @@ function slotFullLabel(absoluteSlot) {
 
 function keyLabel(key) {
   const [d, s] = key.split('-').map(Number);
-  return `${ALL_DAY_NAMES[d]}, ${slotFullLabel(s)}`;
+  return `${dayName(d)}, ${slotFullLabel(s)}`;
 }
 
 // Drag state — pointer events cover both mouse and touch. The FIRST cell of a
@@ -264,8 +270,8 @@ function updatePopular() {
 
   listEl.innerHTML = streaks.slice(0, 3).map(st => {
     const label = st.start === st.end
-      ? `${ALL_DAY_NAMES[st.day]} ${slotFullLabel(st.start)}`
-      : `${ALL_DAY_NAMES[st.day]} ${slotFullLabel(st.start)} → ${slotFullLabel(st.end + 1)}`;
+      ? `${dayName(st.day)} ${slotFullLabel(st.start)}`
+      : `${dayName(st.day)} ${slotFullLabel(st.start)} → ${slotFullLabel(st.end + 1)}`;
     return `<li>${label}<span class="tt-count">${st.count} ${st.count === 1 ? 'person' : 'people'}</span></li>`;
   }).join('');
 }

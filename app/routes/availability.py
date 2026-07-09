@@ -59,7 +59,12 @@ def save_availability(event_id):
 
     event_obj = db.session.get(Event, event_id)
     if event_obj:
-        event_obj.last_activity_at = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)
+        event_obj.last_activity_at = now
+        # keep the parent alive too — /admin/cleanup must not reap a days
+        # event whose time-finder child is still active
+        if event_obj.parent:
+            event_obj.parent.last_activity_at = now
 
     db.session.commit()
     return jsonify(ok=True)

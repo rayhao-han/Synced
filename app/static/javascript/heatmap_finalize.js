@@ -68,4 +68,11 @@ let finalizeKey = null;
       if (data && data.ok) updateFinalBanner(null);
     });
   }
+
+  // days-mode owners: toggle the zoom (time-finder) launcher form
+  const zoomBtn = document.getElementById('zoom-btn');
+  if (zoomBtn) {
+    zoomBtn.addEventListener('click', () =>
+      document.getElementById('zoom-form').classList.toggle('hidden'));
+  }
 })();

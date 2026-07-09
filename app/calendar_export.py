@@ -45,8 +45,18 @@ def final_times(event):
     return start, start + timedelta(minutes=duration), False
 
 
+def effective_final_event(event):
+    """A finalized zoom child is the most precise answer for its parent —
+    banners, cards, and calendar links should show the child's date+time."""
+    for child in (event.children or []):
+        if child.finalized_at and child.final_slot_key:
+            return child
+    return event
+
+
 def final_display(event):
     """Human text for the locked-in time, or None if not finalized."""
+    event = effective_final_event(event)
     if not event.finalized_at or not event.final_slot_key:
         return None
     start, end, all_day = final_times(event)
@@ -110,6 +120,7 @@ def ics_content(event):
 def final_payload(event):
     """dict for the availability API + heatmap template — None if not finalized.
     The heatmap poll carries this so open pages live-update the banner."""
+    event = effective_final_event(event)
     if not event.finalized_at or not event.final_slot_key:
         return None
     return {

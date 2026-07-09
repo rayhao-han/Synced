@@ -39,8 +39,12 @@ class Event(db.Model):
     location     = db.Column(db.String(120), default='')
     details      = db.Column(db.Text,        default='')
 
-    # either 'days' (specific date range) or 'week' (recurring days of the week)
+    # 'days' (specific date range), 'week' (recurring days of the week), or
+    # 'day_times' (Phase 4 zoom child: time grid bound to ONE concrete date)
     event_type   = db.Column(db.String(10), nullable=False)
+
+    # day_times children point at the days-mode event they zoom into
+    parent_event_id = db.Column(db.Integer, db.ForeignKey('event.id'), nullable=True)
 
     # only used when event_type == 'days'
     date_from    = db.Column(db.Date, nullable=True)
@@ -76,6 +80,11 @@ class Event(db.Model):
 
     # in-app notifications about this event — cleaned up with the event
     notifications  = db.relationship('Notification', backref='event', cascade='all, delete-orphan')
+
+    # zoom children — deleting the parent deletes its time-finder too
+    children = db.relationship('Event',
+                               backref=db.backref('parent', remote_side='Event.id'),
+                               cascade='all, delete-orphan', single_parent=True)
 
     def __repr__(self):
         return f"<Event {self.code} '{self.name}'>"
