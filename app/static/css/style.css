@@ -44,9 +44,217 @@
   --text-primary: var(--brown-dark);
   --text-secondary: var(--brown-mid);
   --border: var(--card-dark);
+  /* Semantic tokens (Phase 6) — every themable colour flows through these.
+     Themes are [data-theme="…"] blocks overriding tokens only. */
+  --on-accent: #ffffff;      /* text on dark/accent backgrounds */
+  --ink: #3a1a00;            /* strongest text */
+  --text-strong: #5a2d00;
+  --text-tertiary: #8a5a00;
+  --text-muted: #a07040;
+  --text-faint: #c8a870;
+  --surface-alt: #fdf6e8;    /* panels on the page gradient */
+  --surface-raised: #ffffff; /* cards on panels */
+  --btn-bg: #1a0a00;
+  --btn-hover: #3a1a00;
+  --brown-hover: #5a3a00;
+  --danger: #c0392b;
+  --danger-strong: #96281b;
+  --danger-soft: #fde8e8;
+  --error-text: #5a0a00;
+  --error-bg: #ffe0cc;
+  --warn-soft: #fef0c0;
+  --success: #4a9a00;
+  --success-text: #1a4a00;
+  --success-bg: #ddf5cc;
+  --cell-line: rgba(122, 92, 0, 0.08);
+  --loader-veil: rgba(255, 163, 9, 0.88);
+  --checklist-bg: rgba(254, 242, 219, 0.55);
   --font: "Courier Prime", "Courier New", Courier, monospace;
   --radius: 12px;
   --radius-sm: 8px;
+}
+
+/*  ============================================
+    THEMES — token overrides only. Set via data-theme on <html>.
+    'classic' is :root above; 'dark' is free; the rest unlock with chips.
+    Heat ramps must stay perceptually ordered (few → many people).
+    =============================================*/
+
+[data-theme="dark"] {
+  --bg-orange: #241a10;
+  --calender-light-orange: #35261a;
+  --calender-dark-orange: #ff9d4d;
+  --calender-orange: #8a6a3a;
+  --calender-yellow: #4a3a22;
+  --calender-white: #3a2c1c;
+  --bg-white: #241a10;
+  --card: #322619;
+  --card-dark: #453525;
+  --white-soft: #2a1f14;
+  --surface-alt: #382b1d;
+  --surface-raised: #40311f;
+  --brown-dark: #f2e2c8;
+  --brown-mid: #c9ae85;
+  --brown-btn: #4a3a26;
+  --ink: #f8ecd8;
+  --text-strong: #f4e6cf;
+  --text-tertiary: #bfa276;
+  --text-muted: #a08a65;
+  --text-faint: #6d5a41;
+  --on-accent: #fff8ec;
+  --btn-bg: #4a3a26;
+  --btn-hover: #5c4930;
+  --brown-hover: #5c4930;
+  --danger: #e05545;
+  --danger-strong: #ff6f5e;
+  --danger-soft: #3d2020;
+  --error-text: #ffb3a0;
+  --error-bg: #3d1f18;
+  --warn-soft: #443413;
+  --success: #7ec460;
+  --success-text: #a9d98b;
+  --success-bg: #23301b;
+  --heat-0: #322619;
+  --heat-1: #59401d;
+  --heat-2: #86601f;
+  --heat-3: #b98424;
+  --heat-4: #e8a52f;
+  --heat-5: #ffc46a;
+  --cell-line: rgba(255, 220, 160, 0.10);
+  --loader-veil: rgba(24, 16, 8, 0.88);
+  --checklist-bg: rgba(50, 38, 25, 0.55);
+}
+
+[data-theme="mint"] {
+  --bg-orange: #35b37a;
+  --calender-light-orange: #7fd6a8;
+  --calender-dark-orange: #0e7a4e;
+  --calender-orange: #2e9e6b;
+  --calender-yellow: #bde8cf;
+  --calender-white: #eafbf1;
+  --card: #e7f7ec;
+  --card-dark: #c8e8d2;
+  --white-soft: #f7fdf9;
+  --surface-alt: #eef9f1;
+  --brown-dark: #123b28;
+  --brown-mid: #3a6b52;
+  --brown-btn: #123b28;
+  --ink: #0d3020;
+  --text-strong: #1c4a33;
+  --text-tertiary: #45775d;
+  --text-muted: #6f9a83;
+  --text-faint: #a9cbb7;
+  --btn-bg: #0d2b1d;
+  --btn-hover: #164934;
+  --brown-hover: #2c5f45;
+  --heat-0: #eafbf1;
+  --heat-1: #b8e8c9;
+  --heat-2: #7cd3a0;
+  --heat-3: #3eb377;
+  --heat-4: #1d8a55;
+  --heat-5: #0b5c36;
+  --cell-line: rgba(20, 90, 60, 0.10);
+  --loader-veil: rgba(53, 179, 122, 0.88);
+  --checklist-bg: rgba(234, 251, 241, 0.55);
+}
+
+[data-theme="ocean"] {
+  --bg-orange: #2f7fb8;
+  --calender-light-orange: #7db8de;
+  --calender-dark-orange: #0e5a8a;
+  --calender-orange: #3a86b8;
+  --calender-yellow: #bcdcf0;
+  --calender-white: #eaf5fc;
+  --card: #e7f2f9;
+  --card-dark: #c6dfee;
+  --white-soft: #f6fbfe;
+  --surface-alt: #edf6fb;
+  --brown-dark: #123249;
+  --brown-mid: #3a6484;
+  --brown-btn: #123249;
+  --ink: #0c2939;
+  --text-strong: #1a4560;
+  --text-tertiary: #45718f;
+  --text-muted: #6f96ae;
+  --text-faint: #a9c6d8;
+  --btn-bg: #0b2534;
+  --btn-hover: #164459;
+  --brown-hover: #2c586f;
+  --heat-0: #eaf5fc;
+  --heat-1: #b6dcf0;
+  --heat-2: #79bde0;
+  --heat-3: #3d94c6;
+  --heat-4: #1d6a99;
+  --heat-5: #0b4468;
+  --cell-line: rgba(20, 70, 100, 0.10);
+  --loader-veil: rgba(47, 127, 184, 0.88);
+  --checklist-bg: rgba(234, 245, 252, 0.55);
+}
+
+[data-theme="sunset"] {
+  --bg-orange: #b8527f;
+  --calender-light-orange: #e08aa8;
+  --calender-dark-orange: #8a1e50;
+  --calender-orange: #b85a86;
+  --calender-yellow: #f2cede;
+  --calender-white: #fceef4;
+  --card: #f9e9f0;
+  --card-dark: #ecc9d9;
+  --white-soft: #fdf6f9;
+  --surface-alt: #faeef4;
+  --brown-dark: #47122c;
+  --brown-mid: #7d3a5b;
+  --brown-btn: #47122c;
+  --ink: #380c22;
+  --text-strong: #5e1a3d;
+  --text-tertiary: #8d456a;
+  --text-muted: #ac6f8f;
+  --text-faint: #d6a9c0;
+  --btn-bg: #330b1f;
+  --btn-hover: #571639;
+  --brown-hover: #6e2c4d;
+  --heat-0: #fceef4;
+  --heat-1: #f0bcd3;
+  --heat-2: #dd7fa9;
+  --heat-3: #c04a80;
+  --heat-4: #96235a;
+  --heat-5: #660b3a;
+  --cell-line: rgba(100, 20, 60, 0.10);
+  --loader-veil: rgba(184, 82, 127, 0.88);
+  --checklist-bg: rgba(252, 238, 244, 0.55);
+}
+
+[data-theme="mono"] {
+  --bg-orange: #8a8a8a;
+  --calender-light-orange: #bdbdbd;
+  --calender-dark-orange: #3d3d3d;
+  --calender-orange: #8f8f8f;
+  --calender-yellow: #dedede;
+  --calender-white: #f4f4f4;
+  --card: #efefef;
+  --card-dark: #d4d4d4;
+  --white-soft: #fbfbfb;
+  --surface-alt: #f3f3f3;
+  --brown-dark: #232323;
+  --brown-mid: #5c5c5c;
+  --brown-btn: #232323;
+  --ink: #161616;
+  --text-strong: #303030;
+  --text-tertiary: #676767;
+  --text-muted: #8f8f8f;
+  --text-faint: #c2c2c2;
+  --btn-bg: #1a1a1a;
+  --btn-hover: #3a3a3a;
+  --brown-hover: #4d4d4d;
+  --heat-0: #f4f4f4;
+  --heat-1: #d2d2d2;
+  --heat-2: #a8a8a8;
+  --heat-3: #7c7c7c;
+  --heat-4: #525252;
+  --heat-5: #2a2a2a;
+  --cell-line: rgba(0, 0, 0, 0.10);
+  --loader-veil: rgba(138, 138, 138, 0.88);
+  --checklist-bg: rgba(244, 244, 244, 0.55);
 }
 
 * {
@@ -78,7 +286,7 @@ body {
 #page-loader {
   position: fixed;
   inset: 0;
-  background: rgba(255, 163, 9, 0.88);
+  background: var(--loader-veil);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -176,6 +384,98 @@ body {
   margin: 0;
 }
 
+/* Theme shop (blackjack tab) */
+.theme-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.theme-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+
+.theme-swatch {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.theme-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.theme-label {
+  flex: 1;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.theme-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 3px 14px;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.theme-btn:hover:not(:disabled) {
+  border-color: var(--calender-dark-orange);
+  color: var(--calender-dark-orange);
+}
+
+.theme-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.theme-btn.equipped {
+  background: var(--calender-dark-orange);
+  border-color: var(--calender-dark-orange);
+  color: var(--white-soft);
+  opacity: 1;
+}
+
+/* Chip reward toast */
+.chip-toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translate(-50%, 16px);
+  background: var(--brown-dark);
+  color: var(--card);
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 10px 22px;
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 9000;
+  pointer-events: none;
+}
+
+.chip-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 /* Groups tab (home) */
 .group-card-actions {
   display: flex;
@@ -242,7 +542,7 @@ body {
   top: -2px;
   right: -2px;
   background: var(--calender-dark-orange);
-  color: #fff;
+  color: var(--white-soft);
   font-family: var(--font);
   font-size: 10px;
   font-weight: 700;
@@ -457,7 +757,7 @@ a.notif-msg:hover {
 #finalize-btn.active {
   background: var(--calender-dark-orange);
   border-color: var(--calender-dark-orange);
-  color: white;
+  color: var(--white-soft);
 }
 
 .finalize-picking .cell:hover,
@@ -511,7 +811,7 @@ a.notif-msg:hover {
 }
 
 .guest-alt a:hover {
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 /* Input field */
@@ -520,7 +820,7 @@ a.notif-msg:hover {
   padding: 16px 20px;
   font-family: "Courier New", Courier, monospace;
   font-size: 1rem;
-  color: #8a5a00;
+  color: var(--text-tertiary);
   background-color: var(--calender-white);
   border: 2.5px solid var(--calender-orange);
   border-radius: 12px;
@@ -563,7 +863,7 @@ body.login-page {
 .logo {
   font-size: 2.4rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--on-accent);
   letter-spacing: -0.5px;
   margin-bottom: 28px;
   display: flex;
@@ -596,7 +896,7 @@ body.login-page {
 }
 
 .btn:hover {
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .message {
@@ -613,23 +913,23 @@ body.login-page {
 }
 
 .message.error {
-  color: #5a0a00;
-  background-color: #ffe0cc;
-  border: 1.5px solid #d8540e;
+  color: var(--error-text);
+  background-color: var(--error-bg);
+  border: 1.5px solid var(--calender-dark-orange);
   padding: 8px 14px;
 }
 
 .message.info {
-  color: #5a2e00;
-  background-color: #fff4dd;
-  border: 1.5px solid #f68b26;
+  color: var(--text-strong);
+  background-color: var(--card);
+  border: 1.5px solid var(--calender-orange);
   padding: 8px 14px;
 }
 
 .message.success {
-  color: #1a4a00;
-  background-color: #ddf5cc;
-  border: 1.5px solid #4a9a00;
+  color: var(--success-text);
+  background-color: var(--success-bg);
+  border: 1.5px solid var(--success);
   padding: 8px 14px;
 }
 
@@ -681,7 +981,7 @@ body.home-page {
 .home-wordmark {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #5a2d00;
+  color: var(--text-strong);
   letter-spacing: 0.02em;
 }
 
@@ -775,7 +1075,7 @@ body.home-page {
 }
 
 .logout-btn {
-  background: #c0392b;
+  background: var(--danger);
   border: none;
   border-radius: 50%;
   width: 40px;
@@ -783,14 +1083,14 @@ body.home-page {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--on-accent);
   cursor: pointer;
   text-decoration: none;
   transition: background 0.15s;
 }
 
 .logout-btn:hover {
-  background: #96281b;
+  background: var(--danger-strong);
 }
 
 .home-nav-tabs {
@@ -803,9 +1103,9 @@ body.home-page {
   font-family: "Courier New", Courier, monospace;
   font-size: 0.9rem;
   font-weight: 700;
-  color: #5a2d00;
+  color: var(--text-strong);
   background: transparent;
-  border: 2px solid #5a2d00;
+  border: 2px solid var(--text-strong);
   border-radius: 10px;
   padding: 8px 18px;
   cursor: pointer;
@@ -813,8 +1113,8 @@ body.home-page {
 }
 
 .nav-tab.active {
-  background: #5a2d00;
-  color: #fff;
+  background: var(--brown-dark);
+  color: var(--white-soft);
 }
 
 .nav-tab:hover:not(.active) {
@@ -838,7 +1138,7 @@ body.home-page {
 }
 
 .events-panel {
-  background: #fdf6e8;
+  background: var(--surface-alt);
   border-radius: 16px;
   padding: 20px 16px;
 }
@@ -846,7 +1146,7 @@ body.home-page {
 .panel-title {
   font-size: 0.75rem;
   font-weight: 700;
-  color: #8a5a00;
+  color: var(--text-tertiary);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   margin-bottom: 14px;
@@ -854,7 +1154,7 @@ body.home-page {
 }
 
 .event-card {
-  background: #ffffff;
+  background: var(--surface-raised);
   border-radius: 12px;
   padding: 14px 16px;
   margin-bottom: 10px;
@@ -884,21 +1184,21 @@ body.home-page {
 }
 
 .event-action-btn.delete {
-  background: #c0392b;
-  color: #fff;
+  background: var(--danger);
+  color: var(--on-accent);
 }
 
 .event-action-btn.delete:hover {
-  background: #96281b;
+  background: var(--danger-strong);
 }
 
 .event-action-btn.leave {
-  background: #e8d5a3;
-  color: #5a2d00;
+  background: var(--card-dark);
+  color: var(--text-strong);
 }
 
 .event-action-btn.leave:hover {
-  background: #d4ba80;
+  background: var(--card-dark);
 }
 
 .event-card:last-child {
@@ -912,7 +1212,7 @@ body.home-page {
 .event-card-name {
   font-size: 1rem;
   font-weight: 700;
-  color: #3a1a00;
+  color: var(--ink);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -921,20 +1221,20 @@ body.home-page {
 
 .event-card-sub {
   font-size: 0.8rem;
-  color: #a07040;
+  color: var(--text-muted);
   overflow-wrap: break-word;
   word-break: break-word;
 }
 
 .no-events {
   font-size: 0.9rem;
-  color: #a07040;
+  color: var(--text-muted);
   text-align: center;
   padding: 24px 0;
 }
 
 .mini-calendar {
-  background: #fdf6e8;
+  background: var(--surface-alt);
   border-radius: 16px;
   padding: 20px 16px;
 }
@@ -949,7 +1249,7 @@ body.home-page {
 .cal-month {
   font-weight: 700;
   font-size: 1rem;
-  color: #3a1a00;
+  color: var(--ink);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -958,7 +1258,7 @@ body.home-page {
   background: none;
   border: none;
   font-size: 1.4rem;
-  color: #8a5a00;
+  color: var(--text-tertiary);
   cursor: pointer;
   padding: 0 8px;
   line-height: 1;
@@ -978,14 +1278,14 @@ body.home-page {
 .cal-day-header {
   font-size: 0.7rem;
   font-weight: 700;
-  color: #a07040;
+  color: var(--text-muted);
   letter-spacing: 0.05em;
   padding-bottom: 6px;
 }
 
 .cal-day {
   font-size: 0.85rem;
-  color: #3a1a00;
+  color: var(--ink);
   padding: 6px 0;
   border-radius: 8px;
   cursor: pointer;
@@ -997,12 +1297,12 @@ body.home-page {
 
 .cal-day.today {
   background: var(--calender-dark-orange);
-  color: #fff;
+  color: var(--white-soft);
   font-weight: 700;
 }
 
 .cal-day.other-month {
-  color: #c8a870;
+  color: var(--text-faint);
 }
 
 .bottom-actions {
@@ -1016,15 +1316,15 @@ body.home-page {
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: #fff;
-  background: #1a0a00;
+  color: var(--on-accent);
+  background: var(--btn-bg);
   border: none;
   border-radius: 14px;
   cursor: pointer;
 }
 
 .btn-primary:hover {
-  background: #3a1a00;
+  background: var(--ink);
 }
 
 #tab-join.active {
@@ -1041,7 +1341,7 @@ body.home-page {
 
 .join-instructions {
   font-size: 0.85rem;
-  color: #8a5a00;
+  color: var(--text-tertiary);
   margin-bottom: 18px;
   padding: 0 4px;
 }
@@ -1073,7 +1373,7 @@ body.home-page {
   color: var(--calender-dark-orange);
 }
 .join-feedback.success {
-  color: #3a7a00;
+  color: var(--success);
 }
 
 /* ================================================
@@ -1137,7 +1437,7 @@ body.create-event-page {
   height: 40px;
   border-radius: 50%;
   background: var(--brown-dark);
-  color: white;
+  color: var(--white-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1378,31 +1678,31 @@ body.create-event-page {
 }
 
 .create-event-page .cal-day.today {
-  background: #c06010;
-  color: #fff;
+  background: var(--heat-4);
+  color: var(--on-accent);
   font-weight: 700;
 }
 
 .create-event-page .cal-day.other-month {
-  color: #b89a60;
+  color: var(--text-faint);
   cursor: default;
 }
 
 .create-event-page .cal-day.in-range {
-  background: #e09020;
-  color: white;
+  background: var(--heat-3);
+  color: var(--on-accent);
   border-radius: 0;
 }
 
 .create-event-page .cal-day.range-start {
-  background: #c06010;
-  color: white;
+  background: var(--heat-4);
+  color: var(--on-accent);
   border-radius: 6px 0 0 6px;
 }
 
 .create-event-page .cal-day.range-end {
-  background: #c06010;
-  color: white;
+  background: var(--heat-4);
+  color: var(--on-accent);
   border-radius: 0 6px 6px 0;
 }
 
@@ -1508,7 +1808,7 @@ body.create-event-page {
 .slot-size-tab.active {
   background: var(--brown-dark);
   border-color: var(--brown-dark);
-  color: #fff;
+  color: var(--white-soft);
 }
 
 /* ── Right column ── */
@@ -1538,7 +1838,7 @@ body.create-event-page {
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--brown-dark);
   border: none;
   border-radius: 14px;
@@ -1547,7 +1847,7 @@ body.create-event-page {
 }
 
 .create-event-page .btn-primary:hover {
-  background: #5a3a00;
+  background: var(--brown-hover);
 }
 
 /* ── Utility ── */
@@ -1635,7 +1935,7 @@ body.code-page .step-circle {
   height: 40px;
   border-radius: 50%;
   background: var(--brown-dark);
-  color: white;
+  color: var(--white-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1709,7 +2009,7 @@ body.code-page .btn-primary {
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--brown-dark);
   border: none;
   border-radius: 14px;
@@ -1718,7 +2018,7 @@ body.code-page .btn-primary {
 }
 
 body.code-page .btn-primary:hover {
-  background: #5a3a00;
+  background: var(--brown-hover);
 }
 
 @media (max-width: 600px) {
@@ -1830,7 +2130,7 @@ body.register-page .login-container {
 body.register-page .logo {
   font-size: 2.4rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--on-accent);
   letter-spacing: -0.5px;
   margin-bottom: 28px;
   font-family: "Courier New", Courier, monospace;
@@ -1852,7 +2152,7 @@ body.register-page .input-field {
   padding: 16px 20px;
   font-family: "Courier New", Courier, monospace;
   font-size: 1rem;
-  color: #8a5a00;
+  color: var(--text-tertiary);
   background-color: var(--calender-white);
   border: 2.5px solid var(--calender-orange);
   border-radius: 12px;
@@ -1896,7 +2196,7 @@ body.register-page .btn {
 }
 
 body.register-page .btn:hover {
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 body.register-page .message {
@@ -1907,7 +2207,7 @@ body.register-page .message {
   font-size: 0.88rem;
   font-weight: 600;
   text-align: center;
-  color: #5a2e00;
+  color: var(--text-strong);
 }
 
 .pw-checklist {
@@ -1915,7 +2215,7 @@ body.register-page .message {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  background: rgba(254, 242, 219, 0.55);
+  background: var(--checklist-bg);
   border-radius: 10px;
   padding: 10px 16px;
   margin: -2px 0 6px;
@@ -1940,7 +2240,7 @@ body.register-page .message {
 
 .pw-icon::before { content: "○"; }
 
-.pw-check-item.met   { color: #3a5c00; }
+.pw-check-item.met   { color: var(--success-text); }
 .pw-check-item.met   .pw-icon::before { content: "✓"; }
 
 .pw-check-item.unmet { color: var(--calender-dark-orange); }
@@ -2024,7 +2324,7 @@ body.heatmap-days-page {
   height: 40px;
   border-radius: 50%;
   background: var(--brown-dark);
-  color: white;
+  color: var(--white-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2119,7 +2419,7 @@ body.heatmap-days-page {
 .my-picks-btn.active {
   background: var(--brown-dark);
   border-color: var(--brown-dark);
-  color: white;
+  color: var(--white-soft);
 }
 
 .clear-all-btn {
@@ -2139,7 +2439,7 @@ body.heatmap-days-page {
 .clear-all-btn:hover {
   background: var(--brown-dark);
   border-color: var(--brown-dark);
-  color: white;
+  color: var(--white-soft);
 }
 
 /* ─────────────────────────────────────────
@@ -2213,7 +2513,7 @@ body.heatmap-days-page {
   pointer-events: none;
 }
 .day.today {
-  box-shadow: 0 0 0 2px #000000;
+  box-shadow: 0 0 0 2px var(--ink);
 }
 .day:hover:not(.empty):not(.out-of-range) {
   filter: brightness(0.9);
@@ -2261,7 +2561,7 @@ body.heatmap-days-page {
 
 .cell {
   height: var(--cell-h, 24px);
-  border: 0.5px solid rgba(122, 92, 0, 0.08);
+  border: 0.5px solid var(--cell-line);
   cursor: pointer;
 }
 
@@ -2294,7 +2594,7 @@ body.heatmap-days-page {
 .heat-3,
 .heat-4,
 .heat-5 {
-  color: white;
+  color: var(--white-soft);
 }
 
 /* ─────────────────────────────────────────
@@ -2373,7 +2673,7 @@ body.heatmap-days-page {
 .copy-btn:hover {
   background: var(--brown-dark);
   border-color: var(--brown-dark);
-  color: white;
+  color: var(--white-soft);
 }
 
 /* Top times — ranked list of best slots/days */
@@ -2563,7 +2863,7 @@ body.heatmap-days-page {
 .bj-bet-btns button:hover,
 .bj-bet-btns button.active {
   background: var(--brown-dark);
-  color: white;
+  color: var(--white-soft);
   border-color: var(--brown-dark);
 }
 
@@ -2635,8 +2935,8 @@ body.heatmap-days-page {
 .bj-card {
   width: 52px;
   height: 76px;
-  background: #fff;
-  border: 1.5px solid #d4c09a;
+  background: var(--surface-raised);
+  border: 1.5px solid var(--card-dark);
   border-radius: 7px;
   display: flex;
   flex-direction: column;
@@ -2650,7 +2950,7 @@ body.heatmap-days-page {
 
 .bj-card .bj-rank { font-size: 15px; font-weight: 700; }
 .bj-card .bj-suit { font-size: 18px; line-height: 1; }
-.bj-card.red   { color: #c0392b; }
+.bj-card.red   { color: var(--danger); }
 .bj-card.black { color: var(--brown-dark); }
 
 .bj-card.face-down {
@@ -2676,8 +2976,8 @@ body.heatmap-days-page {
   vertical-align: middle;
 }
 
-.bj-total.bust { background: #fde8e8; color: #c0392b; }
-.bj-total.bj21 { background: #fef0c0; color: var(--calender-dark-orange); }
+.bj-total.bust { background: var(--danger-soft); color: var(--danger); }
+.bj-total.bj21 { background: var(--warn-soft); color: var(--calender-dark-orange); }
 
 .bj-action-btns {
   display: flex;
@@ -2711,7 +3011,7 @@ body.heatmap-days-page {
 
 .bj-action-btns button:hover:not(:disabled) {
   background: var(--brown-dark);
-  color: white;
+  color: var(--white-soft);
   border-color: var(--brown-dark);
 }
 
@@ -2780,7 +3080,7 @@ body.heatmap-days-page {
 }
 
 .bj-max-btn:hover  { border-color: var(--calender-dark-orange); color: var(--calender-dark-orange); }
-.bj-clear-btn:hover { border-color: #c0392b; color: #c0392b; }
+.bj-clear-btn:hover { border-color: var(--danger); color: var(--danger); }
 
 .bj-broke-panel {
   text-align: center;
@@ -2845,7 +3145,7 @@ body.heatmap-days-page {
 #bj-lb-join-btn.bj-lb-joined {
   background: var(--calender-dark-orange);
   border-color: var(--calender-dark-orange);
-  color: #fff;
+  color: var(--white-soft);
 }
 
 .bj-lb-list {

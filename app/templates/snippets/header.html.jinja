@@ -19,6 +19,7 @@
                     <p class="dropdown-detail">{{ current_user.phone_number or '—' }}</p>
                     <a href="/profile" class="dropdown-edit-btn">Edit profile</a>
                 {% endif %}
+                <button type="button" class="dropdown-edit-btn" id="theme-quick-toggle" style="width:100%;margin-top:8px;">🌓 Toggle dark mode</button>
             </div>
         </div>
         <form method="POST" action="/logout" style="display:inline;">
@@ -49,6 +50,22 @@
     document.addEventListener('click', function () {
         wrap.classList.remove('open');
         btn.setAttribute('aria-expanded', 'false');
+    });
+
+    // quick classic/dark switch — full theme shop lives in the Blackjack tab
+    var themeBtn = document.getElementById('theme-quick-toggle');
+    if (themeBtn) themeBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'classic' : 'dark';
+        if (next === 'classic') document.documentElement.removeAttribute('data-theme');
+        else document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('synced-theme', next); } catch (err) {}
+        var csrf = document.querySelector('input[name="csrf_token"]');
+        fetch('/themes/equip', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf ? csrf.value : '' },
+            body: JSON.stringify({ theme: next })
+        });
     });
 })();
 </script>

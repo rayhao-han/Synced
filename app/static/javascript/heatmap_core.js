@@ -151,16 +151,32 @@ async function refreshAvailability() {
   }
 }
 
+function chipToast(amount) {
+  const el = document.createElement('div');
+  el.className = 'chip-toast';
+  el.textContent = `+${amount} 🪙`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 300);
+  }, 2200);
+}
+
 async function saveAvailability() {
   if (!EVENT_ID) return;
   localVersion++;
   saveInFlight = true;
   try {
-    await fetch(`/event/${EVENT_ID}/availability`, {
+    const res = await fetch(`/event/${EVENT_ID}/availability`, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
       body:    JSON.stringify({ slots: Object.keys(myData) })
     });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.chips_awarded > 0) chipToast(data.chips_awarded);
+    }
   } finally {
     saveInFlight = false;
   }

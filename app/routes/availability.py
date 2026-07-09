@@ -53,9 +53,19 @@ def save_availability(event_id):
         abort(400)
     slot_keys = [str(k)[:50] for k in slot_keys if isinstance(k, str)]
 
+    # first-ever response on this event earns chips (checked before the wipe;
+    # clearing everything and re-saving could re-trigger — accepted, cosmetic)
+    first_response = Availability.query.filter_by(
+        event_id=event_id, user_id=current_user.id).first() is None
+
     Availability.query.filter_by(event_id=event_id, user_id=current_user.id).delete()
     for key in slot_keys:
         db.session.add(Availability(event_id=event_id, user_id=current_user.id, slot_key=key))
+
+    chips_awarded = 0
+    if first_response and slot_keys:
+        current_user.chip_balance += 25
+        chips_awarded = 25
 
     event_obj = db.session.get(Event, event_id)
     if event_obj:
@@ -67,4 +77,4 @@ def save_availability(event_id):
             event_obj.parent.last_activity_at = now
 
     db.session.commit()
-    return jsonify(ok=True)
+    return jsonify(ok=True, chips_awarded=chips_awarded)

@@ -13,15 +13,28 @@ def notify(user_ids, message, url=None, event_id=None):
 
 
 def finalize_event(event, slot_key, duration_minutes=None):
-    """Locks in the final time and queues notifications for the other members
-    (caller commits). Centralized so future features (chip rewards) hook here."""
+    """Locks in the final time, queues notifications for the other members,
+    and pays chip rewards (caller commits)."""
     from app.calendar_export import final_display
+
+    # chips only on the first finalize (None → set) — re-finalizing pays nothing
+    first_finalize = event.finalized_at is None
+
     event.final_slot_key = slot_key
     event.final_duration_minutes = duration_minutes
     event.finalized_at = datetime.now(timezone.utc)
     member_ids = [m.user_id for m in event.members if m.user_id != event.organizer_id]
     notify(member_ids, f"📌 {event.name} is locked in: {final_display(event)}",
            url=f"/event/{event.id}/heatmap", event_id=event.id)
+
+    if first_finalize:
+        organizer = db.session.get(User, event.organizer_id)
+        if organizer:
+            organizer.chip_balance += 100
+        responder_ids = {a.user_id for a in event.availabilities} - {event.organizer_id}
+        if responder_ids:
+            for u in User.query.filter(User.id.in_(responder_ids)).all():
+                u.chip_balance += 50
 
 def add_user(username, email, first_name, last_name, password):
     """Adds a user with the following info into the database"""

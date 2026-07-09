@@ -154,7 +154,9 @@ function render() {
     const inRange = isInRange(viewYear, viewMonth, d);
     const count   = groupData[k] || 0;
     const bg        = cellBackground(k);
-    const textColor = !myView && participantCount && count / participantCount > 0.5 ? 'white' : '';
+    // --white-soft flips with the theme: light text on classic's dark heat,
+    // dark text on dark mode's bright heat
+    const textColor = !myView && participantCount && count / participantCount > 0.5 ? 'var(--white-soft)' : '';
     const classes = [
       'day',
       inRange       ? 'in-range'     : 'out-of-range',

@@ -221,6 +221,16 @@
                         </div>
                     </div>
 
+                    <!-- Theme shop — spend chips on colour schemes -->
+                    <div class="bj-leaderboard-wrap">
+                        <div class="bj-lb-header">
+                            <span class="bj-lb-title">Theme shop</span>
+                        </div>
+                        <div id="theme-list" class="theme-list">
+                            <p class="bj-lb-empty">Loading…</p>
+                        </div>
+                    </div>
+
                     <!-- Leaderboard -->
                     <div class="bj-leaderboard-wrap">
                         <div class="bj-lb-header">
@@ -253,4 +263,5 @@
     <script>const CSRF_TOKEN = {{ csrf_token() | tojson }};</script>
     <script src="{{ url_for('static', filename='javascript/home.js') }}"></script>
     <script src="{{ url_for('static', filename='javascript/blackjack.js') }}"></script>
+    <script src="{{ url_for('static', filename='javascript/themes.js') }}"></script>
 {% endblock %}

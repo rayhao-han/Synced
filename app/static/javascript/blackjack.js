@@ -166,18 +166,24 @@ function bjUpdateBrokeDisplay() {
 
 // ── Chip persistence ──────────────────────────────
 
+let bj_loaded = false;
+
 async function bjLoadChips() {
   try {
     const res  = await fetch('/blackjack/chips');
     if (!res.ok) return;
     const data = await res.json();
     bj_chips   = data.chips;
+    bj_loaded  = true;
     bjRenderChips();
     bjCheckBroke();
   } catch (_) {}
 }
 
 async function bjSaveChips() {
+  // never write a balance we never read — a stale/bfcache-restored page with
+  // bj_chips still 0 must not stomp the server value (chips buy themes now)
+  if (!bj_loaded) return;
   try {
     await fetch('/blackjack/chips', {
       method:  'POST',
