@@ -217,5 +217,7 @@ function goToInvite() {
     creation_token: CREATION_TOKEN,
     ...inviteParams()
   });
+  // optional friend-group auto-invite chosen on the create page
+  if (typeof GROUP_ID !== 'undefined' && GROUP_ID) params.set('groupId', GROUP_ID);
   window.location.href = '/event/code?' + params.toString();
 }

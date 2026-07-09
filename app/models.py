@@ -107,6 +107,38 @@ class EventMember(db.Model):
         return f"<EventMember event={self.event_id} user={self.user_id}>"
 
 
+class Group(db.Model):
+    # persistent friend circle — invite the whole group to an event at once
+    id         = db.Column(db.Integer, primary_key=True)
+    owner_id   = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    name       = db.Column(db.String(80), nullable=False)
+    code       = db.Column(db.String(6), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+
+    owner   = db.relationship('User', backref='owned_groups')
+    members = db.relationship('GroupMember', backref='group', cascade='all, delete-orphan')
+
+    def __repr__(self):
+        return f"<Group {self.code} '{self.name}'>"
+
+
+class GroupMember(db.Model):
+    id        = db.Column(db.Integer, primary_key=True)
+    group_id  = db.Column(db.Integer, db.ForeignKey('group.id'), nullable=False)
+    user_id   = db.Column(db.Integer, db.ForeignKey('user.id'),  nullable=False)
+    joined_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+
+    user = db.relationship('User')  # for member-name display
+
+    __table_args__ = (
+        db.UniqueConstraint('group_id', 'user_id'),
+        db.Index('ix_groupmember_user_id', 'user_id'),
+    )
+
+    def __repr__(self):
+        return f"<GroupMember group={self.group_id} user={self.user_id}>"
+
+
 class Notification(db.Model):
     # one row per user per notification — rendered in the bell dropdown
     id         = db.Column(db.Integer, primary_key=True)

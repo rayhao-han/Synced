@@ -151,6 +151,7 @@
     const EVENT_ID        = {{ event_id | tojson if event_id is defined and event_id != None else 'null' }};
     const CSRF_TOKEN      = {{ csrf_token() | tojson }};
     const CREATION_TOKEN  = {{ (creation_token if creation_token is defined else '') | tojson }};
+    const GROUP_ID        = {{ (event.get('group_id') or '') | tojson }};
     {% if mode == 'times' %}
     const EVENT_DAYS      = {{ event.days      | tojson }};
     const EVENT_TIME_FROM = {{ event.time_from | tojson }};

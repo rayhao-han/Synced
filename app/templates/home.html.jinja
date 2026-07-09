@@ -15,6 +15,7 @@
         <!-- NAV TABS -->
         <div class="home-nav-tabs">
             <button class="nav-tab active" onclick="switchTab(this, 'tab-events')">My Events</button>
+            <button class="nav-tab" data-tab="groups" onclick="switchTab(this, 'tab-groups')">Groups</button>
             <button class="nav-tab" onclick="switchTab(this, 'tab-calendar')">My Calendar</button>
             <button class="nav-tab" onclick="switchTab(this, 'tab-join')">Join Event</button>
             <button class="nav-tab" onclick="switchTab(this, 'tab-blackjack')">Blackjack</button>
@@ -59,6 +60,62 @@
                     {% else %}
                         <p class="no-events">You have no upcoming events. Create one below!</p>
                     {% endif %}
+                </div>
+            </div>
+
+            <!-- GROUPS TAB -->
+            <div id="tab-groups" class="tab-content">
+                <div class="events-panel">
+                    <div class="panel-title">Your Groups</div>
+                    {% if groups %}
+                        {% for g in groups %}
+                        <div class="event-card">
+                            <div class="event-card-link">
+                                <div class="event-card-name">👥 {{ g.name }}</div>
+                                <div class="event-card-sub">{{ group_counts.get(g.id, 0) }} members · code {{ g.code }}</div>
+                            </div>
+                            <div class="group-card-actions">
+                                <button type="button" class="event-action-btn leave"
+                                        onclick="copyGroupLink(this, '{{ g.code }}')">Copy invite</button>
+                                {% if g.owner_id == current_user.id %}
+                                    <form method="POST" action="/group/{{ g.id }}/delete"
+                                          onsubmit="return confirm('Delete {{ g.name }}? Members will lose the group (events stay).')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="event-action-btn delete">Delete</button>
+                                    </form>
+                                {% else %}
+                                    <form method="POST" action="/group/{{ g.id }}/leave"
+                                          onsubmit="return confirm('Leave {{ g.name }}?')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="event-action-btn leave">Leave</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="no-events">No groups yet — create one and invite your circle once, then every event is one click.</p>
+                    {% endif %}
+
+                    {% if group_error %}
+                        <div class="join-feedback error">{{ group_error }}</div>
+                    {% endif %}
+
+                    {% if not current_user.is_guest %}
+                    <form method="POST" action="/group/new" class="group-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input name="name" class="input-field" maxlength="80" placeholder="New group name..." required>
+                        <button type="submit" class="btn-primary group-form-btn">Create Group +</button>
+                    </form>
+                    {% else %}
+                        <p class="join-instructions" style="margin-top:16px;"><a href="/upgrade" style="color:var(--calender-dark-orange);font-weight:700;">Secure your account</a> to create groups.</p>
+                    {% endif %}
+
+                    <form method="POST" action="/group/join" class="group-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input name="code" class="input-field group-code-input" maxlength="6" placeholder="Or join with a code: ABC123" autocomplete="off" spellcheck="false">
+                        <button type="submit" class="btn-primary group-form-btn">Join Group</button>
+                    </form>
                 </div>
             </div>
 

@@ -1,6 +1,6 @@
 from app import db, limiter
 from app.blueprints import main
-from app.models import Event, EventMember, User
+from app.models import Event, EventMember, User, Group, GroupMember
 from app.forms import GuestJoinForm
 from app.functionality import add_event, add_guest, notify, finalize_event, generate_event_code
 from app.calendar_export import final_payload, final_display, gcal_url, ics_content
@@ -40,17 +40,38 @@ def home_page():
     # locked-in display text for finalized events (home card sub-line)
     finals = {e.id: final_display(e) for e in events if e.finalized_at}
 
+    # friend groups for the Groups tab
+    groups = [gm.group for gm in GroupMember.query
+              .filter_by(user_id=current_user.id)
+              .options(joinedload(GroupMember.group)).all()]
+    group_counts = {}
+    if groups:
+        rows = (
+            db.session.query(GroupMember.group_id, func.count(GroupMember.id).label("cnt"))
+            .filter(GroupMember.group_id.in_([g.id for g in groups]))
+            .group_by(GroupMember.group_id)
+            .all()
+        )
+        group_counts = {row.group_id: row.cnt for row in rows}
+
     join_error = request.args.get("join_error")
     create_event_url = url_for("main.create_event")
     return render_template("home.html.jinja", events=events, member_counts=member_counts,
-                           finals=finals, join_error=join_error, create_event_url=create_event_url)
+                           finals=finals, join_error=join_error, create_event_url=create_event_url,
+                           groups=groups, group_counts=group_counts,
+                           group_error=request.args.get("group_error"),
+                           active_tab=request.args.get("tab"))
 
 
 @main.route("/event")
 @login_required
 @full_account_required
 def create_event():
-    return render_template("create_event.html.jinja")
+    # groups the user belongs to — offered as an optional auto-invite
+    groups = [gm.group for gm in GroupMember.query
+              .filter_by(user_id=current_user.id)
+              .options(joinedload(GroupMember.group)).all()]
+    return render_template("create_event.html.jinja", groups=groups)
 
 
 # still needed for the organiser's create flow (URL params, no DB event yet)
@@ -70,6 +91,7 @@ def heatmap_times():
         "time_to":      request.args.get("timeTo", "17:00"),
         "slot_minutes": int(slot_minutes),
         "day_label":    None,
+        "group_id":     request.args.get("groupId", "") if request.args.get("groupId", "").isdigit() else "",
         "location":     _clean(request.args.get("location", ""), 200),
         "details":      _clean(request.args.get("details", ""), 1000),
     })
@@ -85,6 +107,7 @@ def heatmap_days():
         "name":     _clean(request.args.get("name", "My Event"), 100),
         "from":     request.args.get("from", ""),
         "to":       request.args.get("to", ""),
+        "group_id": request.args.get("groupId", "") if request.args.get("groupId", "").isdigit() else "",
         "location": _clean(request.args.get("location", ""), 200),
         "details":  _clean(request.args.get("details", ""), 1000),
     })
@@ -339,6 +362,23 @@ def event_code():
         tokens[creation_token] = event_id
         session["event_tokens"] = tokens
 
+    # optional group auto-invite: add every group member + notify them
+    raw_group_id = request.args.get("groupId", "")
+    if raw_group_id.isdigit():
+        group = db.session.get(Group, int(raw_group_id))
+        # only groups the organizer actually belongs to
+        if group and GroupMember.query.filter_by(group_id=group.id, user_id=current_user.id).first():
+            event = db.session.get(Event, event_id)
+            invited = []
+            for gm in group.members:
+                if gm.user_id != current_user.id and \
+                        not EventMember.query.filter_by(event_id=event_id, user_id=gm.user_id).first():
+                    db.session.add(EventMember(event_id=event_id, user_id=gm.user_id))
+                    invited.append(gm.user_id)
+            notify(invited, f"📅 {current_user.first_name} invited you to {event.name}",
+                   url=f"/event/{event_id}/heatmap", event_id=event_id)
+            db.session.commit()
+
     return redirect(url_for("main.event_view_code", event_id=event_id))
 
 
@@ -370,9 +410,12 @@ def join_via_link(code):
             db.session.commit()
         return redirect(url_for("main.event_heatmap", event_id=event.id))
 
-    # anonymous visitor — no login wall, just ask for a name (event=None shows
-    # an invalid-link message instead of the form)
-    return render_template("guest_join.html.jinja", event=event, code=code.upper(),
+    # anonymous visitor — no login wall, just ask for a name (invite_name=None
+    # shows an invalid-link message instead of the form)
+    return render_template("guest_join.html.jinja", kind="event", icon="📅",
+                           invite_name=event.name if event else None,
+                           join_action=url_for("main.join_as_guest", code=code.upper()),
+                           signin_next=f"/join/{code.upper()}",
                            form=GuestJoinForm())
 
 
@@ -384,12 +427,16 @@ def join_as_guest(code):
 
     event = Event.query.filter_by(code=code.upper()).first()
     if not event:
-        return render_template("guest_join.html.jinja", event=None, code=code.upper(),
+        return render_template("guest_join.html.jinja", kind="event", icon="📅",
+                               invite_name=None, join_action="", signin_next="/login",
                                form=GuestJoinForm())
 
     form = GuestJoinForm()
     if not form.validate_on_submit():
-        return render_template("guest_join.html.jinja", event=event, code=code.upper(),
+        return render_template("guest_join.html.jinja", kind="event", icon="📅",
+                               invite_name=event.name,
+                               join_action=url_for("main.join_as_guest", code=code.upper()),
+                               signin_next=f"/join/{code.upper()}",
                                form=form, error="Please enter your name.")
 
     guest = add_guest(_clean(form.display_name.data, 64))
@@ -448,6 +495,8 @@ def create_event_post():
         "location": _clean(request.form.get("location", ""), 200),
         "details":  _clean(request.form.get("details", ""), 1000),
     }
+    if request.form.get("groupId", "").isdigit():
+        params["groupId"] = request.form.get("groupId")
     if event_type == "days":
         params["from"] = request.form.get("from", "")
         params["to"]   = request.form.get("to",   "")

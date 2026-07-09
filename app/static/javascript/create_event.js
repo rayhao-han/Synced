@@ -211,6 +211,10 @@ function handleNext() {
     return;
   }
 
+  // optional friend-group auto-invite
+  const groupSel = document.getElementById('event-group');
+  const groupId  = groupSel ? groupSel.value : '';
+
   if (currentType === 'days') {
     if (!rangeFrom) {
       alert('Please select a start date.');
@@ -222,7 +226,8 @@ function handleNext() {
       location: document.getElementById('event-location').value.trim(),
       details:  document.getElementById('event-details').value.trim(),
       from:     rangeFrom,
-      to:       rangeTo || rangeFrom
+      to:       rangeTo || rangeFrom,
+      groupId:  groupId
     });
 
   } else {
@@ -238,7 +243,8 @@ function handleNext() {
       days:        Array.from(selectedDays).sort().join(','),
       timeFrom:    document.getElementById('time-from').value,
       timeTo:      document.getElementById('time-to').value,
-      slotMinutes: slotMinutes
+      slotMinutes: slotMinutes,
+      groupId:     groupId
     });
   }
 }

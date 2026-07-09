@@ -123,6 +123,17 @@
           <label class="section-label">EVENT NAME</label>
           <input type="text" class="input-field" id="event-name" placeholder="What's the event?">
         </div>
+        {% if groups %}
+        <div class="details-group">
+          <label class="section-label">INVITE A GROUP (OPTIONAL)</label>
+          <select class="input-field" id="event-group">
+            <option value="">No group — share the link instead</option>
+            {% for g in groups %}
+              <option value="{{ g.id }}">👥 {{ g.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
         <div class="details-group">
           <label class="section-label">LOCATION</label>
           <input type="text" class="input-field" id="event-location" placeholder="Enter location...">

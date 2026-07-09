@@ -40,14 +40,29 @@ function calNav(dir) {
 
 buildCalendar();
 
-// auto-uppercase the join code input as the user types
+// copy a group invite link, with inline button feedback
+function copyGroupLink(btn, code) {
+    navigator.clipboard.writeText(`${location.origin}/group/join/${code}`).then(() => {
+        const original = btn.textContent;
+        btn.textContent = 'Copied ✓';
+        setTimeout(() => { btn.textContent = original; }, 1500);
+    });
+}
+
+// auto-uppercase the join code inputs as the user types
 document.addEventListener('DOMContentLoaded', () => {
-    const input = document.getElementById('join-code-input');
-    if (input) {
+    document.querySelectorAll('#join-code-input, .group-code-input').forEach(input => {
         input.addEventListener('input', () => {
             const pos = input.selectionStart;
             input.value = input.value.toUpperCase();
             input.setSelectionRange(pos, pos);
         });
+    });
+
+    // deep-link a tab (e.g. /home?tab=groups after group actions)
+    const tab = new URLSearchParams(location.search).get('tab');
+    if (tab) {
+        const btn = document.querySelector(`.nav-tab[data-tab="${tab}"]`);
+        if (btn) switchTab(btn, `tab-${tab}`);
     }
 });

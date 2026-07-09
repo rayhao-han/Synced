@@ -176,6 +176,36 @@ body {
   margin: 0;
 }
 
+/* Groups tab (home) */
+.group-card-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.group-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.group-form .input-field {
+  flex: 1;
+  margin-bottom: 0;
+  padding: 12px 16px;
+}
+
+/* double selector so this outranks the later `.btn-primary { width:100% }` */
+.group-form .group-form-btn,
+.group-form .group-form-btn.btn-primary {
+  width: auto;
+  padding: 12px 18px;
+  border-radius: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* Notification bell + dropdown */
 .notif-wrap {
   position: relative;

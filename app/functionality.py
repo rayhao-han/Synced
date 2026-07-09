@@ -1,5 +1,5 @@
 from app import db
-from app.models import User, Event, EventMember, Notification
+from app.models import User, Event, EventMember, Notification, Group, GroupMember
 from datetime import datetime, timezone
 import secrets
 import string
@@ -57,15 +57,27 @@ def add_guest(display_name):
     return guest
 
 
-def generate_event_code():
-    """Generates a 6-character code unique to the database"""
-    code = ''
+def generate_code(model):
+    """Generates a 6-character code unique within the model's `code` column"""
     # keep retrying until we land on a code that doesn't already exist
     while True:
         code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
-        if not Event.query.filter_by(code=code).first():
-            break
-    return code
+        if not model.query.filter_by(code=code).first():
+            return code
+
+
+def generate_event_code():
+    return generate_code(Event)
+
+
+def add_group(owner_id, name):
+    """Creates a group with the owner as its first member"""
+    group = Group(owner_id=owner_id, name=name, code=generate_code(Group))
+    db.session.add(group)
+    db.session.flush()  # need group.id for the membership row
+    db.session.add(GroupMember(group_id=group.id, user_id=owner_id))
+    db.session.commit()
+    return group
 
 def add_event(
         organizer_id,

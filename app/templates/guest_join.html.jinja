@@ -1,6 +1,6 @@
 {% extends "base.html.jinja" %}
-{% block title %}Join Event{% endblock %}
-{% block meta_description %}{% if event %}You've been invited to "{{ event.name }}" on Synced — enter your name and mark when you're free.{% else %}Join a group event on Synced.{% endif %}{% endblock %}
+{% block title %}Join {{ 'Group' if kind == 'group' else 'Event' }}{% endblock %}
+{% block meta_description %}{% if invite_name %}You've been invited to "{{ invite_name }}" on Synced — enter your name to join.{% else %}Join a group event on Synced.{% endif %}{% endblock %}
 {% block body_class %}login-page{% endblock %}
 
 {% block body %}
@@ -9,17 +9,17 @@
         <svg width="36" height="36" viewBox="0 0 100 100"><use href="#synced-logo"/></svg> ynced
     </div>
 
-    {% if event %}
+    {% if invite_name %}
         <p class="profile-subtitle">you've been invited to</p>
-        <p class="join-event-name">📅 {{ event.name }}</p>
+        <p class="join-event-name">{{ icon }} {{ invite_name }}</p>
 
-        <form action="/join/{{ code }}/guest" method="POST">
+        <form action="{{ join_action }}" method="POST">
             {{ form.hidden_tag() }}
             <input name="display_name" class="input-field" type="text" maxlength="64"
                    placeholder="Your name:" autocomplete="name" autofocus />
 
             <div class="actions" style="justify-content:center;">
-                <button type="submit" class="btn">Join event →</button>
+                <button type="submit" class="btn">Join {{ 'group' if kind == 'group' else 'event' }} →</button>
             </div>
 
             {% if error %}
@@ -29,8 +29,8 @@
 
         <p class="guest-alt">
             Have an account?
-            <a href="/login?next=/join/{{ code }}">Sign in</a> ·
-            <a href="/register?next=/join/{{ code }}">Register</a>
+            <a href="/login?next={{ signin_next }}">Sign in</a> ·
+            <a href="/register?next={{ signin_next }}">Register</a>
         </p>
     {% else %}
         <p class="message error" style="padding:8px 14px;">
