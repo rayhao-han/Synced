@@ -94,23 +94,25 @@
             <div class="week-day-cell" data-day="6" onclick="toggleWeekDay(this)"></div>
           </div>
 
-          <!-- TIME RANGE: only shown for Days of Week -->
+          <!-- TIME RANGE + SLOT SIZE in one compact card (desktop fits one screen) -->
           <div class="time-range-card" style="margin-top: 16px;">
-            <p class="time-range-label">TIME RANGE</p>
-            <div class="time-range-row">
-              <input type="time" class="input-field time-field" id="time-from" value="09:00">
-              <span class="date-sep">to</span>
-              <input type="time" class="input-field time-field" id="time-to" value="17:00">
-            </div>
-          </div>
-
-          <!-- SLOT SIZE: how fine the availability grid is (locked in at creation) -->
-          <div class="time-range-card" style="margin-top: 16px;">
-            <p class="time-range-label">TIME SLOT SIZE</p>
-            <div class="slot-size-tabs">
-              <button type="button" class="slot-size-tab" data-minutes="15" onclick="selectSlotSize(this)">15 min</button>
-              <button type="button" class="slot-size-tab active" data-minutes="30" onclick="selectSlotSize(this)">30 min</button>
-              <button type="button" class="slot-size-tab" data-minutes="60" onclick="selectSlotSize(this)">1 hour</button>
+            <div class="time-slot-row">
+              <div class="time-slot-col">
+                <p class="time-range-label">TIME RANGE</p>
+                <div class="time-range-row">
+                  <input type="time" class="input-field time-field" id="time-from" value="09:00">
+                  <span class="date-sep">to</span>
+                  <input type="time" class="input-field time-field" id="time-to" value="17:00">
+                </div>
+              </div>
+              <div class="time-slot-col">
+                <p class="time-range-label">TIME SLOT SIZE</p>
+                <div class="slot-size-tabs">
+                  <button type="button" class="slot-size-tab" data-minutes="15" onclick="selectSlotSize(this)">15 min</button>
+                  <button type="button" class="slot-size-tab active" data-minutes="30" onclick="selectSlotSize(this)">30 min</button>
+                  <button type="button" class="slot-size-tab" data-minutes="60" onclick="selectSlotSize(this)">1 hour</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>

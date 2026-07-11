@@ -141,9 +141,11 @@ function clearAll() {
   saveAvailability();
 }
 
-// Size the grid so the whole thing fits in the viewport (screenshot-able) —
-// sets --cell-h consumed by .cell/.time-label, and shrinks the label column
-// on narrow screens
+// Size the grid so the whole thing fits on one screen — sets --cell-h,
+// consumed by .cell/.time-label. STABILITY CONTRACT: measurements are
+// scroll-independent (desktop shell: the flex-given box; mobile: document
+// offset), and sizing runs only on load / resize / container reflow — the
+// poll's re-render can never change the grid size.
 function fitGrid() {
   const container = document.getElementById('grid');
   if (!container) return;
@@ -151,10 +153,18 @@ function fitGrid() {
   const labelW = window.innerWidth <= 600 ? 44 : 60;
   container.style.gridTemplateColumns = `${labelW}px repeat(${ACTIVE_DAYS.length}, 1fr)`;
 
-  const viewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  const available = viewportH - container.getBoundingClientRect().top - 32;
-  const headerH   = 28;
-  const cellH = Math.max(10, Math.min(26,
+  const headerH = 28;
+  let available;
+  if (window.matchMedia('(min-width: 900px)').matches) {
+    // fixed app shell: the grid's flex box IS the space budget
+    available = container.clientHeight;
+  } else {
+    // scrolling layout: absolute document offset, immune to scroll position
+    const docTop = container.getBoundingClientRect().top + window.scrollY;
+    const viewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    available = viewportH - docTop - 32;
+  }
+  const cellH = Math.max(10, Math.min(34,
     Math.floor((available - headerH) / (TOTAL_SLOTS || 1))));
   container.style.setProperty('--cell-h', `${cellH}px`);
   container.classList.toggle('compact', cellH < 14);
@@ -180,7 +190,6 @@ function render() {
   }
 
   container.innerHTML = html;
-  fitGrid();
 }
 
 function initListeners() {
@@ -229,15 +238,11 @@ function endDrag() {
   dragVisited = null;
 }
 
-function updatePopular() {
-  const listEl = document.getElementById('top-times');
-  if (!listEl) return;
-
+// top-3 same-count streaks, ranked — feeds the Top Times panel AND the
+// finalize quick-pick buttons
+function computeTopStreaks() {
   const entries = Object.entries(groupData).filter(([, v]) => v > 0);
-  if (entries.length === 0) {
-    listEl.innerHTML = `<li class="panel-empty">no responses yet</li>`;
-    return;
-  }
+  if (entries.length === 0) return [];
 
   // streak = consecutive slots on one day with the SAME count
   const byDay = {};
@@ -268,12 +273,32 @@ function updatePopular() {
     a.day - b.day ||
     a.start - b.start);
 
-  listEl.innerHTML = streaks.slice(0, 3).map(st => {
-    const label = st.start === st.end
+  return streaks.slice(0, 3).map(st => ({
+    startKey: `${st.day}-${st.start}`,
+    endKey:   `${st.day}-${st.end}`,
+    count:    st.count,
+    label: st.start === st.end
       ? `${dayName(st.day)} ${slotFullLabel(st.start)}`
-      : `${dayName(st.day)} ${slotFullLabel(st.start)} → ${slotFullLabel(st.end + 1)}`;
-    return `<li>${label}<span class="tt-count">${st.count} ${st.count === 1 ? 'person' : 'people'}</span></li>`;
-  }).join('');
+      : `${dayName(st.day)} ${slotFullLabel(st.start)} → ${slotFullLabel(st.end + 1)}`,
+  }));
+}
+
+// finalize quick-picks use the same ranking (range = whole streak)
+function finalizeQuickPicks() {
+  return computeTopStreaks();
+}
+
+function updatePopular() {
+  const listEl = document.getElementById('top-times');
+  if (!listEl) return;
+  const top = computeTopStreaks();
+  if (!top.length) {
+    listEl.innerHTML = `<li class="panel-empty">no responses yet</li>`;
+    return;
+  }
+  listEl.innerHTML = top.map(st =>
+    `<li>${st.label}<span class="tt-count">${st.count} ${st.count === 1 ? 'person' : 'people'}</span></li>`
+  ).join('');
 }
 
 document.addEventListener('pointerup', endDrag);
@@ -286,8 +311,16 @@ window.addEventListener('resize', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+  fitGrid();
   render();
   initListeners();
   updatePopular();
   if (EVENT_ID) loadAvailability();
+
+  // desktop shell: refit when the card's box genuinely changes (banner
+  // appearing, window resize) — never from scroll or the poll
+  if (window.ResizeObserver && window.matchMedia('(min-width: 900px)').matches) {
+    const card = document.querySelector('.calendar-card');
+    if (card) new ResizeObserver(() => fitGrid()).observe(card);
+  }
 });

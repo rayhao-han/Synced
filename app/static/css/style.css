@@ -3210,3 +3210,352 @@ body.heatmap-days-page {
   margin: 0;
 }
 
+
+/* ═══════════════════════════════════════════════════════════════
+   PHASE 7 — UI/UX POLISH PASS (appended overrides)
+   Desktop (≥900px) becomes a no-scroll app shell on the create +
+   heatmap pages; grids stretch full width; panels scroll
+   internally. Mobile keeps its existing scrolling layout.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* available-people list can never stretch the page (all viewports) */
+.panel-list {
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+/* ── finalize: top-3 quick picks + range highlight ── */
+.finalize-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.finalize-picks:empty {
+  display: none;
+}
+
+.finalize-pick-btn {
+  background: var(--card);
+  border: 1.5px solid var(--card-dark);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brown-dark);
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.35;
+  transition: all 0.12s;
+}
+
+.finalize-pick-btn:hover {
+  border-color: var(--calender-dark-orange);
+  color: var(--calender-dark-orange);
+}
+
+.finalize-hint {
+  font-family: var(--font);
+  font-size: 10px;
+  font-style: italic;
+  color: var(--brown-mid);
+  margin: 6px 0 0;
+}
+
+.cell.finalize-range,
+.day.finalize-range {
+  outline: 2px solid var(--calender-dark-orange);
+  outline-offset: -2px;
+}
+
+/* ── day→time zoom morph ── */
+.zoom-card {
+  view-transition-name: day-zoom;
+}
+
+::view-transition-old(day-zoom),
+::view-transition-new(day-zoom) {
+  animation-duration: 350ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* entrance fallback where view transitions aren't supported */
+@supports not (view-transition-name: none) {
+  .zoom-card {
+    animation: cardPopIn 240ms ease-out both;
+  }
+}
+
+@keyframes cardPopIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoom-card { animation: none; }
+}
+
+/* create page: merged time-range + slot-size card */
+.time-slot-row {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.time-slot-col {
+  flex: 1;
+  min-width: 220px;
+}
+
+@media (min-width: 900px) {
+  /* ── CREATE EVENT: one-screen shell ── */
+  body.create-event-page {
+    height: 100dvh;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .create-wrap {
+    width: min(96vw, 1400px);
+    max-width: none;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 8px 10px;
+  }
+
+  .create-event-page .header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 12px 8px 8px;
+  }
+
+  .create-event-page .header-title {
+    font-size: 22px;
+  }
+
+  .create-event-page .steps {
+    width: auto;
+    flex: 1;
+    max-width: 460px;
+    margin: 0;
+  }
+
+  .create-event-page .step-circle {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+
+  .create-event-page .step-label {
+    font-size: 12px;
+  }
+
+  .type-tabs {
+    max-width: none;
+    margin-bottom: 8px;
+  }
+
+  .type-tab {
+    padding: 10px 18px;
+    font-size: 0.9rem;
+  }
+
+  .type-descriptions {
+    max-width: none;
+    margin-bottom: 10px;
+    min-height: 1.2em;
+  }
+
+  .type-desc {
+    font-size: 0.78rem;
+  }
+
+  .form-layout {
+    max-width: none;
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  .form-left,
+  .form-right {
+    min-height: 0;
+    gap: 12px;
+    overflow: hidden;
+  }
+
+  #panel-days,
+  #panel-week {
+    min-height: 0;
+  }
+
+  .create-event-page .input-field {
+    padding: 10px 14px;
+    margin-bottom: 6px;
+  }
+
+  .section-label {
+    margin-bottom: 5px;
+  }
+
+  .mini-cal-card {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .create-event-page .cal-day {
+    padding: 3px 0;
+    font-size: 0.78rem;
+  }
+
+  .create-event-page .cal-day-header {
+    padding-bottom: 3px;
+  }
+
+  .week-day-cell {
+    height: clamp(44px, 9vh, 110px);
+  }
+
+  .time-range-card {
+    padding: 12px 16px;
+  }
+
+  .time-range-label {
+    margin-bottom: 8px;
+  }
+
+  /* details textarea soaks up whatever height is left */
+  .form-right .details-group:last-child {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .textarea-field {
+    flex: 1;
+    min-height: 60px;
+  }
+
+  .next-wrap {
+    max-width: none;
+    margin-top: 10px;
+  }
+
+  .create-event-page .btn-primary {
+    padding: 12px;
+  }
+
+  /* ── HEATMAP PAGES: full-width fixed shell ── */
+  body.heatmap-times-page,
+  body.heatmap-days-page {
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background-attachment: scroll;
+  }
+
+  body.heatmap-times-page .header,
+  body.heatmap-days-page .header {
+    padding: 10px 24px 4px;
+    gap: 8px;
+  }
+
+  .event-header {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  body.heatmap-times-page .header-title,
+  body.heatmap-days-page .header-title {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  .final-banner {
+    max-width: none;
+    margin: 0 24px 4px;
+    padding: 7px 16px;
+    font-size: 0.84rem;
+  }
+
+  .zoom-form {
+    max-width: none;
+    margin: 6px 24px 4px;
+  }
+
+  body.heatmap-times-page .content,
+  body.heatmap-days-page .content {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    padding: 6px 24px 14px;
+    gap: 16px;
+  }
+
+  body.heatmap-times-page .calendar-card,
+  body.heatmap-days-page .calendar-card {
+    max-width: none;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 18px 16px;
+  }
+
+  .grid-toolbar {
+    flex-shrink: 0;
+  }
+
+  .time-grid {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    align-content: start;
+  }
+
+  #calendar {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #calendar .day-grid {
+    flex: 1;
+    min-height: 0;
+    align-content: start;
+    width: 100%;
+  }
+
+  body.heatmap-times-page .side-panels,
+  body.heatmap-days-page .side-panels {
+    width: 210px;
+    position: static;
+    overflow-y: auto;
+    min-height: 0;
+    flex-shrink: 0;
+    padding-right: 2px;
+  }
+}
+
+@media (min-width: 900px) {
+  /* the card must stretch to the shell's full height — without this the
+     original align-items: flex-start leaves it content-sized and fitGrid
+     measures a near-empty box (cells collapse to the 10px floor) */
+  body.heatmap-times-page .content,
+  body.heatmap-days-page .content {
+    align-items: stretch;
+  }
+}

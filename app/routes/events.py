@@ -175,9 +175,6 @@ def _add_membership(event, user_id):
     return newly
 
 
-_ALLOWED_DURATIONS = (30, 60, 90, 120, 180)
-
-
 @main.route("/event/<int:event_id>/finalize", methods=["POST"])
 @login_required
 def finalize(event_id):
@@ -216,7 +213,11 @@ def finalize(event_id):
         end_slot   = (event.time_to.hour   * 60 + event.time_to.minute)   // event.slot_minutes
         if day_idx not in allowed_days or not (start_slot <= slot < end_slot):
             abort(400)
-        if duration not in _ALLOWED_DURATIONS:
+        # exact from→to range picking: any positive multiple of the grid
+        # granularity, as long as the range stays inside the daily window
+        if not isinstance(duration, int) or duration <= 0 or duration % event.slot_minutes:
+            abort(400)
+        if slot + duration // event.slot_minutes > end_slot:
             abort(400)
 
     finalize_event(event, slot_key, duration)

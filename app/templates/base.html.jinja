@@ -160,10 +160,11 @@
               loader.classList.add('visible');
             };
 
-            // Show on link clicks (same-origin only)
+            // Show on link clicks (same-origin only; data-no-loader opts out,
+            // e.g. zoom navigations that animate via view transitions)
             document.addEventListener('click', function (e) {
               var a = e.target.closest('a[href]');
-              if (!a || a.getAttribute('target') === '_blank') return;
+              if (!a || a.getAttribute('target') === '_blank' || a.hasAttribute('data-no-loader')) return;
               var href = a.getAttribute('href') || '';
               if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('javascript:')) return;
               try {
@@ -174,7 +175,7 @@
 
             // Show on form submissions (only if not blocked by client-side validation)
             document.addEventListener('submit', function (e) {
-              if (!e.defaultPrevented) window.showPageLoader();
+              if (!e.defaultPrevented && !e.target.hasAttribute('data-no-loader')) window.showPageLoader();
             });
 
             // Hide when page is shown (covers bfcache restores too)

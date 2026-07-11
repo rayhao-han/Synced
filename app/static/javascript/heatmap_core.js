@@ -66,6 +66,12 @@ function modeIsDragging() {
   return typeof isDragging !== 'undefined' && isDragging;
 }
 
+// owner picking a final slot (heatmap_finalize.js) — freeze polling so the
+// range highlight and quick picks aren't wiped by a re-render mid-pick
+function modeIsFinalizePicking() {
+  return typeof finalizePicking !== 'undefined' && finalizePicking;
+}
+
 async function fetchAvailability() {
   const res = await fetch(`/event/${EVENT_ID}/availability`);
   return res.json();
@@ -134,13 +140,13 @@ async function loadAvailability() {
 const POLL_MS = 10000;
 
 async function refreshAvailability() {
-  if (!EVENT_ID || document.hidden || modeIsDragging() || saveInFlight || pollInFlight) return;
+  if (!EVENT_ID || document.hidden || modeIsDragging() || modeIsFinalizePicking() || saveInFlight || pollInFlight) return;
   pollInFlight = true;
   const versionAtFetch = localVersion;
   try {
     const data = await fetchAvailability();
-    // discard if the user painted or a drag started while the request flew
-    if (versionAtFetch !== localVersion || modeIsDragging() || saveInFlight) return;
+    // discard if the user painted or a drag/pick started while the request flew
+    if (versionAtFetch !== localVersion || modeIsDragging() || modeIsFinalizePicking() || saveInFlight) return;
     applyAvailability(data);
     render();
     updatePopular();
@@ -188,6 +194,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshAvailability();
+});
+
+// day→time zoom: tag the calendar card as the shared element just before
+// navigating — the browser then morphs this card into the child page's
+// .zoom-card (cross-document view transition; no-op where unsupported)
+function armZoomTransition() {
+  const card = document.querySelector('.calendar-card');
+  if (card) card.style.viewTransitionName = 'day-zoom';
+}
+
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('[data-zoom-nav]')) armZoomTransition();
+});
+
+document.addEventListener('submit', e => {
+  if (e.target.matches && e.target.matches('[data-zoom-nav]')) armZoomTransition();
 });
 
 function toggleMyPicks() {

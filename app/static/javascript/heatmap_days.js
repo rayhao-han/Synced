@@ -108,20 +108,35 @@ function clearAll() {
   saveAvailability();
 }
 
-// Cap the calendar width on short viewports so the aspect-ratio cells never
-// push the grid below the fold (screenshot-able goal)
+// Cap the calendar width so the aspect-ratio day cells never overflow the
+// height budget. STABILITY CONTRACT: measurements are scroll-independent
+// (desktop shell: the flex-given #calendar box; mobile: document offset),
+// so re-renders (poll, month nav) always compute the same size for the
+// same month + window.
 function fitCalendar() {
   const grid = document.querySelector('#calendar .day-grid');
   if (!grid) return;
-  const viewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  const available = viewportH - grid.getBoundingClientRect().top - 40;
   const rows = Math.ceil((grid.children.length - 7) / 7); // minus dow headers
   if (rows <= 0) return;
-  const gap = 4, dowH = 24;
+  const gap = 4, dowH = 24, navH = 54;
+
+  let available;
+  if (window.matchMedia('(min-width: 900px)').matches) {
+    const container = document.getElementById('calendar');
+    available = container.clientHeight - navH;
+  } else {
+    const docTop = grid.getBoundingClientRect().top + window.scrollY;
+    const viewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    available = viewportH - docTop - 40;
+  }
+
   const maxCell = Math.floor((available - dowH - gap * rows) / rows);
   if (maxCell >= 24) {
     grid.style.maxWidth = `${maxCell * 7 + gap * 6}px`;
     grid.style.margin = '0 auto';
+  } else {
+    grid.style.maxWidth = '';
+    grid.style.margin = '';
   }
 }
 
@@ -186,18 +201,12 @@ function nextDayOf(key) {
   return dateKey(next.getFullYear(), next.getMonth(), next.getDate());
 }
 
-function updatePopular() {
-  const listEl = document.getElementById('top-times');
-  if (!listEl) return;
-
-  // streak = consecutive calendar days with the SAME count
+// top-3 same-count streaks of consecutive days — feeds the Top Days panel
+function computeTopStreaks() {
   const entries = Object.entries(groupData)
     .filter(([, v]) => v > 0)
     .sort(([a], [b]) => a < b ? -1 : 1);
-  if (entries.length === 0) {
-    listEl.innerHTML = `<li class="panel-empty">no responses yet</li>`;
-    return;
-  }
+  if (entries.length === 0) return [];
 
   const streaks = [];
   let run = null;
@@ -218,12 +227,36 @@ function updatePopular() {
     b.len - a.len ||
     (a.start < b.start ? -1 : 1));
 
-  listEl.innerHTML = streaks.slice(0, 3).map(st => {
-    const label = st.len === 1
+  return streaks.slice(0, 3).map(st => ({
+    startKey: st.start,
+    endKey:   st.end,
+    count:    st.count,
+    label: st.len === 1
       ? keyLabel(st.start)
-      : `${keyLabel(st.start)} → ${keyLabel(st.end)}`;
-    return `<li>${label}<span class="tt-count">${st.count} ${st.count === 1 ? 'person' : 'people'}</span></li>`;
-  }).join('');
+      : `${keyLabel(st.start)} → ${keyLabel(st.end)}`,
+  }));
+}
+
+// finalize picks a SINGLE day — offer the top 3 individual days by count
+function finalizeQuickPicks() {
+  return Object.entries(groupData)
+    .filter(([, v]) => v > 0)
+    .sort(([ka, va], [kb, vb]) => vb - va || (ka < kb ? -1 : 1))
+    .slice(0, 3)
+    .map(([k, v]) => ({ startKey: k, endKey: null, count: v, label: keyLabel(k) }));
+}
+
+function updatePopular() {
+  const listEl = document.getElementById('top-times');
+  if (!listEl) return;
+  const top = computeTopStreaks();
+  if (!top.length) {
+    listEl.innerHTML = `<li class="panel-empty">no responses yet</li>`;
+    return;
+  }
+  listEl.innerHTML = top.map(st =>
+    `<li>${st.label}<span class="tt-count">${st.count} ${st.count === 1 ? 'person' : 'people'}</span></li>`
+  ).join('');
 }
 
 let fitTimer;
@@ -238,5 +271,12 @@ document.addEventListener('DOMContentLoaded', () => {
   } else {
     render();
     updatePopular();
+  }
+
+  // desktop shell: refit when the card's box genuinely changes (banner
+  // appearing, window resize) — never from scroll or the poll
+  if (window.ResizeObserver && window.matchMedia('(min-width: 900px)').matches) {
+    const card = document.querySelector('.calendar-card');
+    if (card) new ResizeObserver(() => fitCalendar()).observe(card);
   }
 });

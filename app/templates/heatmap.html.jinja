@@ -2,10 +2,30 @@
 {% block title %}{{ 'Heatmap – Times' if mode == 'times' else 'Heatmap – Days' }}{% endblock %}
 {% block body_class %}{{ 'heatmap-times-page' if mode == 'times' else 'heatmap-days-page' }}{% endblock %}
 
+{% block extra_head %}
+  <style>
+    /* day→time zoom: cross-document view transition (heatmap pages only —
+       parent and child both render this template, so the morph pairs up) */
+    @view-transition { navigation: auto; }
+    @media (prefers-reduced-motion: reduce) {
+      @view-transition { navigation: none; }
+    }
+  </style>
+{% endblock %}
+
 {% block body %}
   {% set bell_floating = true %}
   {% include "snippets/notifications.html.jinja" %}
 
+  {% if event_id %}
+  <!-- live event: compact header — the create-flow steps are gone, freeing grid space -->
+  <div class="header event-header">
+    <h1 class="header-title">📅 {{ event.name }}</h1>
+    {% if parent_event %}
+      <a class="parent-link" data-no-loader href="/event/{{ parent_event.id }}/heatmap">↑ back to the day vote</a>
+    {% endif %}
+  </div>
+  {% else %}
   <div class="header">
     <h1 class="header-title">Create Event</h1>
     <div class="steps">
@@ -25,10 +45,8 @@
       </div>
     </div>
     <div class="event-label">📅 {{ event.name }}</div>
-    {% if parent_event %}
-      <a class="parent-link" href="/event/{{ parent_event.id }}/heatmap">↑ back to the day vote</a>
-    {% endif %}
   </div>
+  {% endif %}
 
   <!-- locked-in banner — server-rendered when finalized, live-updated by the poll -->
   <div id="final-banner" class="final-banner{% if not final %} hidden{% endif %}">
@@ -38,7 +56,7 @@
       <a id="final-ics" class="final-link" href="{{ final.ics_url if final else '#' }}">.ics</a>
       {% if mode == 'days' and event_id %}
         {% if zoom_child %}
-          <a class="final-link" href="/event/{{ zoom_child.id }}/heatmap">⏰ Time vote →</a>
+          <a class="final-link" data-zoom-nav data-no-loader href="/event/{{ zoom_child.id }}/heatmap">⏰ Time vote →</a>
         {% elif is_owner %}
           <button id="zoom-btn" class="final-link zoom-toggle" type="button">⏰ Find a time ↓</button>
         {% endif %}
@@ -51,7 +69,7 @@
 
   {% if mode == 'days' and is_owner and event_id and not zoom_child %}
   <!-- zoom launcher — creates the day_times child for the finalized day -->
-  <form id="zoom-form" class="zoom-form hidden" method="POST" action="/event/{{ event_id }}/zoom">
+  <form id="zoom-form" class="zoom-form hidden" method="POST" action="/event/{{ event_id }}/zoom" data-zoom-nav data-no-loader>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <span>find a time between</span>
     <input type="time" name="timeFrom" value="09:00">
@@ -67,7 +85,7 @@
   {% endif %}
 
   <div class="content">
-    <div class="calendar-card">
+    <div class="calendar-card{% if parent_event %} zoom-card{% endif %}">
       <div class="grid-toolbar">
         <button id="btn-my-picks" class="my-picks-btn" onclick="toggleMyPicks()">My picks</button>
         <button class="clear-all-btn" onclick="clearAll()">Clear all</button>
@@ -95,15 +113,10 @@
         <p class="side-panel-label">finalize</p>
         <button id="finalize-btn" class="copy-btn" type="button">📌 Pick final {{ 'time' if mode == 'times' else 'day' }}</button>
         <div id="finalize-confirm" class="hidden">
+          <div id="finalize-picks" class="finalize-picks"></div>
           <p id="finalize-chosen" class="side-panel-value"></p>
           {% if mode == 'times' %}
-          <select id="finalize-duration" class="finalize-duration">
-            <option value="30">30 min</option>
-            <option value="60" selected>1 hour</option>
-            <option value="90">1.5 hours</option>
-            <option value="120">2 hours</option>
-            <option value="180">3 hours</option>
-          </select>
+          <p class="finalize-hint">tap a start slot, then an end slot</p>
           {% endif %}
           <button id="finalize-confirm-btn" class="copy-btn" type="button">Confirm ✓</button>
         </div>
