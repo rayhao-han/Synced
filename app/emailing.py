@@ -18,6 +18,8 @@ def send_email(to, subject, html):
         "subject": subject,
         "html": html,
     })
+    # confirms in the logs that a send was actually attempted (vs silently skipped)
+    current_app.logger.info("Sent Resend email to %s: %s", to, subject)
 
 
 def send_finalize_email(to_email, event, display, gcal_link, event_url):

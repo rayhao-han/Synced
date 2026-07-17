@@ -677,12 +677,12 @@ body {
 .notif-bell {
   position: relative;
   background: var(--card);
+  color: var(--text-strong);
   border: none;
   border-radius: 50%;
   width: 40px;
   height: 40px;
   cursor: pointer;
-  font-size: 17px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2203,12 +2203,22 @@ body.code-page .btn-primary:hover {
 
   .home-nav-tabs {
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;            /* Firefox */
+    scroll-padding-inline: 24px;
+  }
+
+  .home-nav-tabs::-webkit-scrollbar {
+    display: none;                    /* Chrome/Safari */
   }
 
   .nav-tab {
-    font-size: 0.75rem;
-    padding: 8px 10px;
+    font-size: 0.8rem;
+    padding: 8px 14px;
+    flex-shrink: 0;                   /* keep tabs full-width; scroll instead of squish */
+    white-space: nowrap;
   }
 
   .event-card {
@@ -2596,6 +2606,84 @@ body.heatmap-days-page {
   background: var(--brown-dark);
   border-color: var(--brown-dark);
   color: var(--white-soft);
+}
+
+/* "Are you sure?" confirmation modal (Clear all) */
+.confirm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(61, 43, 0, 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.confirm-modal.hidden {
+  display: none;
+}
+
+.confirm-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 24px;
+  max-width: 340px;
+  width: calc(100% - 48px);
+  box-shadow: 0 12px 40px rgba(61, 43, 0, 0.28);
+  font-family: var(--font);
+  text-align: center;
+}
+
+.confirm-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  margin: 0 0 8px;
+}
+
+.confirm-body {
+  font-size: 0.9rem;
+  color: var(--brown-mid);
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.confirm-cancel,
+.confirm-yes {
+  flex: 1;
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  border: 2px solid var(--text-strong);
+  transition: all 0.12s;
+}
+
+.confirm-cancel {
+  background: transparent;
+  color: var(--text-strong);
+}
+
+.confirm-cancel:hover {
+  background: rgba(90, 45, 0, 0.1);
+}
+
+.confirm-yes {
+  background: var(--calender-dark-orange);
+  color: var(--white-soft);
+  border-color: var(--calender-dark-orange);
+}
+
+.confirm-yes:hover {
+  filter: brightness(0.94);
 }
 
 /* ─────────────────────────────────────────

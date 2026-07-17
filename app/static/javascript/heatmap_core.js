@@ -259,3 +259,26 @@ function goToInvite() {
   if (typeof GROUP_ID !== 'undefined' && GROUP_ID) params.set('groupId', GROUP_ID);
   window.location.href = '/event/code?' + params.toString();
 }
+
+// "Clear all" guard — a single misclick used to wipe every pick, so we confirm
+// first. clearAll() (the real work) lives in the mode script and is untouched.
+function confirmClearAll() {
+  if (Object.keys(myData).length === 0) return;   // nothing to clear — no dialog
+  const modal = document.getElementById('clear-confirm');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeClearConfirm() {
+  const modal = document.getElementById('clear-confirm');
+  if (modal) modal.classList.add('hidden');
+}
+
+function doClearAll() {
+  closeClearConfirm();
+  clearAll();
+}
+
+// Escape dismisses the confirm dialog
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeClearConfirm();
+});

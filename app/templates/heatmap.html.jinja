@@ -88,7 +88,7 @@
     <div class="calendar-card{% if parent_event %} zoom-card{% endif %}">
       <div class="grid-toolbar">
         <button id="btn-my-picks" class="my-picks-btn" onclick="toggleMyPicks()">My picks</button>
-        <button class="clear-all-btn" onclick="clearAll()">Clear all</button>
+        <button class="clear-all-btn" onclick="confirmClearAll()">Clear all</button>
       </div>
       {% if mode == 'times' %}
         <div id="grid" class="time-grid"></div>
@@ -153,6 +153,18 @@
         <ul id="panel-list" class="panel-list"></ul>
       </div>
     </aside>
+  </div>
+
+  <!-- Confirm before wiping all of a user's picks (misclicks were costly) -->
+  <div id="clear-confirm" class="confirm-modal hidden" onclick="if (event.target === this) closeClearConfirm()">
+    <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="clear-confirm-title">
+      <p class="confirm-title" id="clear-confirm-title">Clear all your picks?</p>
+      <p class="confirm-body">This removes every slot you've selected. You'll have to pick them again.</p>
+      <div class="confirm-actions">
+        <button type="button" class="confirm-cancel" onclick="closeClearConfirm()">Cancel</button>
+        <button type="button" class="confirm-yes" onclick="doClearAll()">Yes, clear all</button>
+      </div>
+    </div>
   </div>
 {% endblock %}
 
