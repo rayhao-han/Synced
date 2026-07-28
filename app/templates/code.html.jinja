@@ -3,26 +3,10 @@
 {% block body_class %}code-page{% endblock %}
 
 {% block body %}
-  <div class="header">
-    <h1 class="header-title">Create Event</h1>
-    <div class="steps">
-      <div class="step">
-        <div class="step-circle">✓</div>
-        <span class="step-label">Details</span>
-      </div>
-      <div class="step-line done"></div>
-      <div class="step">
-        <div class="step-circle">✓</div>
-        <span class="step-label">Availability</span>
-      </div>
-      <div class="step-line done"></div>
-      <div class="step">
-        <div class="step-circle">3</div>
-        <span class="step-label">Invite</span>
-      </div>
-    </div>
-    <div class="event-label">📅 {{ event.name }}</div>
-  </div>
+  {% set current_step = 3 %}
+  {% set back_url = '/event/' ~ event.id ~ '/heatmap' %}
+  {% include "snippets/steps.html.jinja" %}
+  <p class="step-context">{{ event.name }}</p>
 
   <div class="create-wrap">
     <div class="share-panel-wrap">

@@ -1,9 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"{% if current_user.is_authenticated and current_user.theme and current_user.theme != 'classic' %} data-theme="{{ current_user.theme }}"{% endif %}>
     <head>
+        {% if current_user.is_authenticated %}
         <script>
           /* theme FOUC guard — device preference (localStorage) wins over the
-             server-rendered attribute; runs before the stylesheet paints */
+             server-rendered attribute; runs before the stylesheet paints.
+             Logged-out pages skip this entirely so the sign-in flow is always
+             the default (classic) scheme. */
           (function () {
             try {
               var t = localStorage.getItem('synced-theme');
@@ -12,6 +15,7 @@
             } catch (e) {}
           })();
         </script>
+        {% endif %}
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Synced – {% block title %}{% endblock %}</title>

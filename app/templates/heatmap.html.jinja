@@ -20,32 +20,16 @@
   {% if event_id %}
   <!-- live event: compact header — the create-flow steps are gone, freeing grid space -->
   <div class="header event-header">
-    <h1 class="header-title">📅 {{ event.name }}</h1>
+    <h1 class="header-title">{{ event.name }}</h1>
     {% if parent_event %}
       <a class="parent-link" data-no-loader href="/event/{{ parent_event.id }}/heatmap">↑ back to the day vote</a>
     {% endif %}
   </div>
   {% else %}
-  <div class="header">
-    <h1 class="header-title">Create Event</h1>
-    <div class="steps">
-      <div class="step">
-        <div class="step-circle">✓</div>
-        <span class="step-label">Details</span>
-      </div>
-      <div class="step-line done"></div>
-      <div class="step">
-        <div class="step-circle">2</div>
-        <span class="step-label">Availability</span>
-      </div>
-      <div class="step-line"></div>
-      <div class="step">
-        <div class="step-circle pending">3</div>
-        <span class="step-label">Invite</span>
-      </div>
-    </div>
-    <div class="event-label">📅 {{ event.name }}</div>
-  </div>
+  {% set current_step = 2 %}
+  {% set back_url = '/event?restore=1' %}
+  {% include "snippets/steps.html.jinja" %}
+  <p class="step-context">{{ event.name }}</p>
   {% endif %}
 
   <!-- locked-in banner — server-rendered when finalized, live-updated by the poll -->

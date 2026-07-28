@@ -202,6 +202,62 @@ function submitToServer(fields) {
   form.submit();
 }
 
+// Persist the Details form so "← Back to Details" from the Availability step
+// can restore every entry (the flow POSTs + redirects, so bfcache can't).
+function saveCreateState() {
+  const g = document.getElementById('event-group');
+  const state = {
+    type:        currentType,
+    name:        document.getElementById('event-name').value,
+    location:    document.getElementById('event-location').value,
+    details:     document.getElementById('event-details').value,
+    group:       g ? g.value : '',
+    from:        rangeFrom,
+    to:          rangeTo,
+    days:        Array.from(selectedDays),
+    timeFrom:    (document.getElementById('time-from') || {}).value || '',
+    timeTo:      (document.getElementById('time-to')   || {}).value || '',
+    slotMinutes: slotMinutes
+  };
+  try { sessionStorage.setItem('create_event_state', JSON.stringify(state)); } catch (e) {}
+}
+
+function restoreCreateState() {
+  let s;
+  try { s = JSON.parse(sessionStorage.getItem('create_event_state') || 'null'); } catch (e) {}
+  if (!s || !s.type) return;
+
+  document.getElementById('event-name').value     = s.name     || '';
+  document.getElementById('event-location').value = s.location || '';
+  document.getElementById('event-details').value  = s.details  || '';
+  const g = document.getElementById('event-group');
+  if (g && s.group) g.value = s.group;
+
+  selectType(s.type);
+
+  if (s.type === 'days') {
+    rangeFrom = s.from || null;
+    rangeTo   = s.to   || null;
+    if (rangeFrom) document.getElementById('date-from').value = rangeFrom;
+    if (rangeTo)   document.getElementById('date-to').value   = rangeTo;
+    if (rangeFrom) { const d = parseDateLocal(rangeFrom); calYear = d.getFullYear(); calMonth = d.getMonth(); }
+    renderCalendar();
+  } else {
+    (s.days || []).forEach(day => {
+      selectedDays.add(String(day));
+      const cell = document.querySelector('.week-day-cell[data-day="' + day + '"]');
+      if (cell) cell.classList.add('selected');
+    });
+    if (s.timeFrom) document.getElementById('time-from').value = s.timeFrom;
+    if (s.timeTo)   document.getElementById('time-to').value   = s.timeTo;
+    if (s.slotMinutes) {
+      slotMinutes = s.slotMinutes;
+      document.querySelectorAll('.slot-size-tab').forEach(b =>
+        b.classList.toggle('active', b.dataset.minutes === String(s.slotMinutes)));
+    }
+  }
+}
+
 function handleNext() {
   const name = document.getElementById('event-name').value.trim();
 
@@ -210,6 +266,8 @@ function handleNext() {
     document.getElementById('event-name').focus();
     return;
   }
+
+  saveCreateState();
 
   // optional friend-group auto-invite
   const groupSel = document.getElementById('event-group');
@@ -265,5 +323,10 @@ document.addEventListener('DOMContentLoaded', () => {
   rangeTo   = fmt(later);
 
   syncDateInputs();
-  // Do NOT auto-select a type — wait for user to click a tab
+
+  // Returning from the Availability step (← Back to Details) — restore entries
+  if (new URLSearchParams(location.search).get('restore') === '1') {
+    restoreCreateState();
+  }
+  // Otherwise do NOT auto-select a type — wait for user to click a tab
 });

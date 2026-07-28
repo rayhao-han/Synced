@@ -7,28 +7,9 @@
 {% block body %}
   <div class="create-wrap">
 
-    <!-- HEADER (matching heatmap style) -->
-    <div class="header">
-      <h1 class="header-title">Create Event</h1>
-
-      <!-- STEP INDICATOR  -->
-      <div class="steps">
-        <div class="step">
-          <div class="step-circle">1</div>
-          <span class="step-label">Details</span>
-        </div>
-        <div class="step-line"></div>
-        <div class="step">
-          <div class="step-circle pending">2</div>
-          <span class="step-label">Availability</span>
-        </div>
-        <div class="step-line"></div>
-        <div class="step">
-          <div class="step-circle pending">3</div>
-          <span class="step-label">Invite</span>
-        </div>
-      </div>
-    </div>
+    <!-- HEADER — shared 3-step progress bar (step 1) -->
+    {% set current_step = 1 %}
+    {% include "snippets/steps.html.jinja" %}
 
     <!-- TYPE TOGGLE — always visible -->
     <div class="type-tabs">

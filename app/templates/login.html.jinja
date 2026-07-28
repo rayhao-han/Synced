@@ -37,4 +37,29 @@
 
 {% block scripts %}
     <script src="{{ url_for('static', filename='javascript/login.js') }}"></script>
+    <script>
+      /* Ambient heatmap-grid background video — injected only when the user
+         hasn't asked for reduced motion and isn't on Data Saver, so those
+         users get the plain gradient with no motion and no download. */
+      (function () {
+        try {
+          var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (reduce) return;
+          if (navigator.connection && navigator.connection.saveData) return;
+
+          var v = document.createElement('video');
+          v.className = 'login-bg-video';
+          v.autoplay = true; v.loop = true; v.muted = true; v.playsInline = true;
+          v.setAttribute('muted', '');
+          v.setAttribute('playsinline', '');
+          v.setAttribute('aria-hidden', 'true');
+          v.poster = "{{ url_for('static', filename='video/login-bg-poster.jpg') }}";
+          v.innerHTML = '<source src="{{ url_for('static', filename='video/login-bg.mp4') }}" type="video/mp4">';
+
+          document.body.insertBefore(v, document.body.firstChild);
+          var p = v.play();
+          if (p && p.catch) p.catch(function () {});
+        } catch (e) { /* no video — the gradient stays */ }
+      })();
+    </script>
 {% endblock %}
