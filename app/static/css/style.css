@@ -2628,15 +2628,20 @@ body.heatmap-days-page {
   text-align: right;
   padding-right: 8px;
   height: var(--cell-h, 24px); /* set by fitGrid() so the grid fits one screen */
-  display: flex;
-  align-items: flex-start;
-  padding-top: 2px;
   white-space: nowrap;
+  overflow: visible;
+}
+
+/* Lift the label so its centre sits on the cell's top gridline — the hour
+   label then marks the actual line where that hour begins (calendar-style),
+   instead of floating low inside the cell. */
+.time-label span {
+  display: inline-block;
+  transform: translateY(-50%);
 }
 
 .time-grid.compact .time-label {
   font-size: 9px;
-  padding-top: 0;
 }
 
 .cell {

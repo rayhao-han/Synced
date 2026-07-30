@@ -182,7 +182,7 @@ function render() {
 
   // Rows: one per slot within the time range
   for (let s = 0; s < TOTAL_SLOTS; s++) {
-    html += `<div class="time-label">${slotLabel(s)}</div>`;
+    html += `<div class="time-label"><span>${slotLabel(s)}</span></div>`;
     ACTIVE_DAYS.forEach(d => {
       const k = slotKey(d, s);
       html += `<div class="cell${myData[k] ? ' mine' : ''}" style="background:${cellBackground(k)}" data-key="${k}"></div>`;
