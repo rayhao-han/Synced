@@ -3,6 +3,7 @@
 {% block body_class %}login-page{% endblock %}
 
 {% block body %}
+<div class="login-bg" aria-hidden="true" style="background-image:url('{{ url_for('static', filename='video/login-bg-poster.jpg') }}')"></div>
 <div class="login-container">
     <div class="logo">
         <svg width="36" height="36" viewBox="0 0 100 100"><use href="#synced-logo"/></svg> ynced
@@ -38,28 +39,37 @@
 {% block scripts %}
     <script src="{{ url_for('static', filename='javascript/login.js') }}"></script>
     <script>
-      /* Ambient heatmap-grid background video — injected only when the user
-         hasn't asked for reduced motion and isn't on Data Saver, so those
-         users get the plain gradient with no motion and no download. */
+      /* Ambient heatmap-grid background video. The static .login-bg image is
+         always rendered; the video replaces it only when the user hasn't asked
+         for reduced motion and isn't on Data Saver, so those users never
+         download the video. */
       (function () {
-        try {
-          var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          if (reduce) return;
-          if (navigator.connection && navigator.connection.saveData) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (navigator.connection && navigator.connection.saveData) return;
 
-          var v = document.createElement('video');
-          v.className = 'login-bg-video';
-          v.autoplay = true; v.loop = true; v.muted = true; v.playsInline = true;
-          v.setAttribute('muted', '');
-          v.setAttribute('playsinline', '');
-          v.setAttribute('aria-hidden', 'true');
-          v.poster = "{{ url_for('static', filename='video/login-bg-poster.jpg') }}";
-          v.innerHTML = '<source src="{{ url_for('static', filename='video/login-bg.mp4') }}" type="video/mp4">';
+        var poster = document.querySelector('.login-bg');
+        var video = document.createElement('video');
+        video.className = 'login-bg-video';
+        video.autoplay = video.loop = video.muted = video.playsInline = true;
+        video.setAttribute('muted', '');   // the muted property doesn't set the attribute
+        video.setAttribute('aria-hidden', 'true');
+        video.poster = "{{ url_for('static', filename='video/login-bg-poster.jpg') }}";
 
-          document.body.insertBefore(v, document.body.firstChild);
-          var p = v.play();
-          if (p && p.catch) p.catch(function () {});
-        } catch (e) { /* no video — the gradient stays */ }
+        // Can't load: go back to the static image.
+        video.addEventListener('error', function () {
+          poster.style.display = '';
+          video.remove();
+        });
+        // Set src directly: errors on a <source> child never reach the video.
+        video.src = "{{ url_for('static', filename='video/login-bg.mp4') }}";
+
+        // Swap rather than stack, so the two 40% layers don't add up.
+        document.body.insertBefore(video, document.body.firstChild);
+        poster.style.display = 'none';
+
+        // Autoplay blocked (e.g. iOS Low Power Mode): the poster frame stays.
+        var playing = video.play();
+        if (playing) playing.catch(function () {});
       })();
     </script>
 {% endblock %}

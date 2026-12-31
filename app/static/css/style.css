@@ -1009,17 +1009,40 @@ body.login-page {
   align-items: center;
 }
 
-/* Ambient background video (login page only) — sits over the body gradient at
-   40% opacity; the form layers above it. Injected via JS; see login.html.jinja. */
+/* Ambient background (login page only) — sits over the body gradient at 40%
+   opacity; the form layers above it. A static poster layer (.login-bg) always
+   shows the heatmap grid; the video (.login-bg-video, injected via JS — see
+   login.html.jinja) plays over it on capable devices. */
+.login-bg,
 .login-bg-video {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
   opacity: 0.4;
   z-index: 0;
   pointer-events: none;
+}
+
+.login-bg {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.login-bg-video {
+  object-fit: cover;
+}
+
+/* Never render the native play/controls overlay — a background video that
+   can't autoplay (e.g. iOS Low Power Mode) must show its poster frame, not a
+   stuck, unclickable play button behind the form. */
+.login-bg-video::-webkit-media-controls,
+.login-bg-video::-webkit-media-controls-start-playback-button,
+.login-bg-video::-webkit-media-controls-overlay-play-button,
+.login-bg-video::-webkit-media-controls-panel {
+  display: none !important;
+  -webkit-appearance: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2056,6 +2079,7 @@ body.code-page .btn-primary:hover {
 @media (max-width: 600px) {
   body.login-page {
     padding: 20px;
+    min-height: 100dvh;   /* vertically centre the form (dvh avoids browser-chrome jump) */
     height: auto;
   }
 
@@ -2065,6 +2089,11 @@ body.code-page .btn-primary:hover {
 
   .login-container {
     width: 100%;
+  }
+
+  /* comfortable tap targets for the text links, keeping their minimal look */
+  body.login-page .btn {
+    padding: 10px;
   }
 
   .create-wrap {
